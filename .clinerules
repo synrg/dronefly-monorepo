@@ -1,0 +1,41 @@
+# Dronefly workspace rules
+
+## Environment: Python 3.11, one shared uv venv
+- Python **3.11 only** (root pins `>=3.11.5,<3.12`; members cap at `<3.12` or `<3.13`). Do not use
+  3.12+ only syntax or APIs.
+- There is exactly one environment: `dronefly-monorepo/.venv`. The sibling repos (`dronefly`,
+  `dronefly-core`, `dronefly-discord`, `dronefly-miner`, `dronefly-cli`) are installed editable, so
+  `dronefly.core` / `dronefly.discord` / `dronefly.miner` are one implicit namespace package stitched
+  together from three repos. Never add a `dronefly/__init__.py` in a member repo.
+- Work from the monorepo root. Do not create per-repo `.venv`s or activate an env manually.
+
+## uv, always
+- Run everything through uv: `uv run pytest`, `uv run python ...`, `uv run dronefly-miner build`.
+  Never `python -m ...`, `pip install`, `poetry`, or `conda`.
+- `uv sync` to materialize the env, `uv add` / `uv remove` to change deps, `uv lock` after any
+  `pyproject.toml` change. Never hand-edit `uv.lock`.
+- Declare dependencies in the `pyproject.toml` of the repo that owns the code (`[dependency-groups] dev`,
+  `[tool.uv.sources]`), then `uv lock && uv sync` at the monorepo root.
+- Cross-member versions are pinned (`dronefly` -> `dronefly-discord==X`, `dronefly-discord` and
+  `dronefly-cli` -> `dronefly-core==X`). Bumping a version means updating every dependent's pin, then
+  re-locking.
+- Keep the existing build setup: `uv_build` + `[tool.uv.build-backend] module-name/module-root`
+  (`dronefly-cli` is hatchling). `[tool.uv.workspace] members` is intentionally empty - these are path
+  sources, not uv workspace members.
+
+## Tests: pure pytest
+- Pure pytest only: plain `def test_*()` functions and fixtures. No `unittest.TestCase`, no
+  `assertEqual`/`setUp`/`tearDown`. Use bare `assert`, `pytest.raises`, `pytest.mark.parametrize`, and
+  fixtures in `tests/conftest.py`.
+- `unittest.mock` (`Mock`, `patch`) is fine for mocking - it is not a reason to write unittest-style classes.
+- Match the existing naming convention of the repo you edit: `*_test.py` in `dronefly-core/tests` and
+  `dronefly-miner/tests`; `test_*.py` in `dronefly/inatcog/tests`.
+- pytest-asyncio runs in strict mode: mark async tests `@pytest.mark.asyncio(loop_scope="session")` and
+  async fixtures `@pytest_asyncio.fixture(loop_scope="session")`.
+- Leave the configured `addopts` alone (`-p no:aiohttp-json-rpc`, `-p no:red-discordbot`) and put tests in
+  the repo that owns the code (respect each repo's `testpaths` / `pytest.ini`).
+- Verify with `uv run pytest` from the monorepo root (or the member repo directory).
+
+## Style
+- Existing conventions: black (`py311`), flake8 `max-line-length = 100`, pylint, pre-commit hooks,
+  `AGPL-3.0-or-later` where headers already exist.
