@@ -389,7 +389,7 @@ dependencies = [
 requires-dist = [
     { name = "aiohttp-retry", specifier = ">=2.4.5,<3" },
     { name = "aiolimiter", specifier = ">=1.0.0,<2" },
-    { name = "dronefly-discord", specifier = "==0.2.4.dev4" },
+    { name = "dronefly-discord", specifier = "==0.2.4.dev5" },
     { name = "dronefly-miner", specifier = ">=0.2.1.dev1" },
     { name = "ebird-api", specifier = ">=3.0.6,<4" },
     { name = "filelock", specifier = ">=4.3.2,<5" },
@@ -410,7 +410,7 @@ dev = [
 
 [[package]]
 name = "dronefly-cli"
-version = "0.3.2.dev1"
+version = "0.3.2.dev3"
 source = { editable = "../dronefly-cli" }
 dependencies = [
     { name = "dronefly-core" },
@@ -436,7 +436,7 @@ dev = [
 
 [[package]]
 name = "dronefly-core"
-version = "0.5.4.dev4"
+version = "0.5.4.dev5"
 source = { editable = "../dronefly-core" }
 dependencies = [
     { name = "dateparser" },
@@ -475,7 +475,7 @@ dev = [
 
 [[package]]
 name = "dronefly-discord"
-version = "0.2.4.dev4"
+version = "0.2.4.dev5"
 source = { editable = "../dronefly-discord" }
 dependencies = [
     { name = "discord-py" },
@@ -487,7 +487,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "discord-py", specifier = ">=2.3.1" },
-    { name = "dronefly-core", specifier = "==0.5.4.dev4" },
+    { name = "dronefly-core", editable = "../dronefly-core" },
     { name = "inflect", specifier = ">=5.3.0,<6" },
     { name = "pyinaturalist", specifier = ">=1.0.0.dev3" },
 ]
