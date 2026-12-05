@@ -1,86 +1,144 @@
-# Task: Core writable workspace/config contract + Bombus onboarding (Phase C)
+# Task: Core writable workspace/config contract + Red Config migration + Bombus onboarding (Phase C)
 
-Status: **deferred / not started** (recorded 2026-12-04). Out of scope for the
-current user-command refactor; captured here so the context does not need to be
-re-derived.
+Status: **planned / not started** (updated 2026-12-05). Captured here so a fresh
+task context can execute incrementally without re-deriving architectural decisions.
 
 Related completed work:
 - Phase 1/2 (user badge parity, shared `parse_user_reference`) — committed.
-- Phase A+B (`dronefly-discord` `.config` → `.workspace` fixes, `dronefly.discord.users`
-  extraction, `dronefly.discord.members` extraction) — in working trees.
+- Phase A+B (`dronefly-discord` `.config` → `.workspace` fixes, `dronefly.discord.users`,
+  `dronefly.discord.members`, and `format_user_settings` extraction) — committed.
 
 ## Goal
-Provide a frontend-agnostic, **writable** config/workspace facility in `dronefly-core`
-so the Red `Config` store is no longer the only way to persist user/guild/global
-settings. This unblocks:
-- sharing user CRUD (`user add/remove/set`) and settings display across frontends;
-- running the same user command in **Bombus** (pure discord.py) without Red.
+Make `dronefly-core` the authoritative, frontend-agnostic persistence and domain layer
+so Red `Config` is no longer the source of truth. This unblocks:
+- sharing writable user/space/event settings (`user add/remove/set`, place/project
+  aliases, defaults) across `dronefly` (Red), `bombus` (discord.py), and `dronefly-cli`;
+- migrating off Red `Config` cleanly (one-way import + cutover) rather than maintaining
+  two parallel authorities long-term;
+- running the shared user command in **Bombus** without Red.
 
-## Current state (verified)
+## Architectural Decisions (Locked In)
+1. **Persistence backend (`SQLAlchemy` in `dronefly-core`):**
+   - Use SQLAlchemy as the core persistence engine (SQLite default for local CLI/bot
+     deployments; clean path to PostgreSQL and/or a future private API service).
+   - Keep `config.toml` strictly as a **human-authored, read-only** seed/overlay layer.
+     Do **not** write runtime mutations back to `config.toml` or JSON files.
+   - Schema versioning starts fresh at **Schema v5** in `dronefly-core` (informed by
+     `INatCog` schema v4, dropping deprecated fields such as `user_projects` and
+     `project_emojis`).
+2. **Core domain vs. Port authority & policy:**
+   - Push domain concepts and conceptual counterparts down into `dronefly-core`
+     (`users`, `places`, `projects`, `events`, scope links, and abstract membership
+     tokens/tags).
+   - External systems remain authoritative for external state:
+     - **iNaturalist** is authoritative for actual project membership.
+     - **Discord** is authoritative for live Discord role membership (abstractly a
+       read/write "membership token/tag" in Core; whether tokens are self-assigned,
+       manager-granted, or unused is **port/event policy**, not a Core constraint).
+   - Discord-only bot mechanics (`bot_prefixes`, `autoobs`, `dot_taxon`, `listen`,
+     Discord role/channel ID bindings) stay out of portable Core entities (handled via
+     port-specific settings/extensions in `dronefly-discord` / `dronefly`).
+3. **Loose, cycle-safe Scopes & Links:**
+   - Do **not** impose a rigid hierarchy (e.g., fixed `channel`/`role` levels or
+     tree-only structures) in `dronefly-core`, as ports may use non-hierarchical or
+     tag-based scoping (e.g., Discord forum tags).
+   - Represent scopes in Core as loose/opaque identifiers/keys associated with settings
+     and entities. Ports construct and order the scope chain per entity/command
+     (e.g., `["user", "server", "hub_server", "global"]`).
+   - Support directed links between scopes in Core with **cycle/loop detection** during
+     traversal. Port-specific restrictions (such as Discord's policy that a server is
+     either a *hub* or a *satellite*, never both) live in `dronefly-discord`, not Core.
+
+## Current State (Verified)
 - `dronefly-core` `Workspace`/`BaseWorkspace` is **read-only**: `user`, `inat_user_id`,
-  `inat_place_id`, `inat_project_id`, `get_event_projects`, `is_member`, plus the new
+  `inat_place_id`, `inat_project_id`, `get_event_projects`, `is_member`, plus
   Discord-facing aliases `user_id`/`place_id`.
-- `CoreConfigWorkspace` loads TOML read-only (`load_workspace`, `CONFIG_PATH`).
-- Bot `ContextWorkspace` is a Red `Config` adapter (read + write via Red), with legacy
-  method names `user_id`, `place_id`, `project_id` alongside the core `inat_*` names.
-- `dronefly-discord/menus.py` `.config` references are fixed; `dronefly_ctx` =
-  `self.inat_client.ctx` (core `Context`, which has `workspace`, not `config`).
-- **Bombus is stale**: imports `dronefly.core.models.config.Config` (renamed to
-  `Workspace` in core commit `ee117df refactor: config -> workspace`) and calls
-  `Context(config=Config())`. It also uses absolute `file:///` sources, a `sys.path`
-  hack, and the `setuptools` backend. It has only `taxon`/`image` commands.
+- `CoreConfigWorkspace` loads `config.toml` read-only (`load_workspace`, `CONFIG_PATH`).
+- Bot `ContextWorkspace` wraps Red `Config` (read + write via Red), holding schema v4
+  state (`global`, `guild`, `channel`, `user`).
+- `dronefly-discord` holds shared Discord user/member lookup helpers and
+  `format_user_settings`.
+- **Bombus is stale:** imports `dronefly.core.models.config.Config` (renamed to
+  `Workspace` in core commit `ee117df`), calls `Context(config=Config())`, uses
+  `file:///` URLs, a `sys.path` hack, and `setuptools`, with only `taxon`/`image`
+  commands implemented.
 
-## Proposed design
-### 1. `dronefly-core/dronefly/core/config/`
-- `base.py`: extend `BaseWorkspace` with writes and scopes:
-  - user: `user`, `set_user`, `clear_user`, `all_users`
-  - guild/global: `guild`, `set_guild`, `all_guilds`, global accessors
-  - `save()`, `schema_version`
-  - `user_id(user_ref, anywhere=True)`, `is_member`, `event_projects`, `defaults`
-    (home/lang precedence)
-- `toml.py`: `TomlWorkspace` (read/write TOML; CLI).
-- `json.py`: `JsonWorkspace` (bots/Bombus).
-- `scoped.py`: `ScopedWorkspace` (user → guild → global fallbacks; subsumes
-  `get_dronefly_user_defaults`).
-- Keep `CoreConfigWorkspace`/`load_workspace` as compatibility shims.
+## Proposed Design & Phased Execution
 
-### 2. Red adapter (stays in `dronefly`)
-- `ContextWorkspace` → `RedConfigWorkspace` implementing the contract over Red `Config`.
-- Move `get_home_server`/`get_hub_server`/`known_in`/`known_all` handling behind it.
-- `get_valid_user_config`/`has_valid_user_config` become workspace methods (Red impl
-  raises `LookupError` for compatibility).
+### Step 1: SQLAlchemy Persistence & Loose Scope Model (`dronefly-core`)
+- Introduce `dronefly/core/storage/` (or `dronefly/core/config/`) with SQLAlchemy models
+  and async/sync repository methods backed by SQLite by default (`state.db` /
+  configurable DB URL).
+- Core tables / entities (Schema v5):
+  - **Scopes & ScopeLinks:** opaque `(scope_type, scope_id)` keys + directed
+    parent/linked edges with cycle-safe graph traversal.
+  - **Scoped Settings / Aliases:** key-value settings (`home`, `lang`, etc.), place
+    aliases (`places`), project aliases (`projects`), and event definitions
+    (`events` / `event_projects` portable metadata).
+  - **Users & Scope Memberships:** user records (`inat_user_id`, `inat_login`,
+    `lang`, `home`, `known_all`) and per-scope user associations (`known_in` / space
+    membership, local aliases).
+- Implement `CompositeWorkspace` / `LayeredWorkspace` combining:
+  1. Writable SQLAlchemy store (primary authority), and
+  2. Read-only `TomlOverlay` (`config.toml` for human-curated overrides/defaults).
+- Keep `CoreConfigWorkspace` / `load_workspace` as backwards-compatible shims during
+  transition.
 
-### 3. Unify data access
-- `get_inat_user`/`INatUserTable` → core client (`users.from_ids`,
-  `users.from_dronefly_users`) + `workspace.user_id`.
-- Add core `UserSettingsFormatter` (known/server/home/lang) and
-  `user_stats_url(year, login)`.
-- Decide `is_member` semantics: stored flag (CLI/config) vs derived guild membership
-  (Discord). Document the chosen contract.
-- `#<id>` local user keys remain a CLI-workspace concept unless the Discord workspace
-  gains an equivalent table.
+### Step 2: Writable `Workspace` API & Real `user_add` (`dronefly-core` + `dronefly-cli`)
+- Extend `BaseWorkspace` / `Workspace` with explicit read/write contract:
+  - Scope resolution: `resolve(entity_type, key, scope_chain)` (cycle-safe, supporting
+    reserved aliases like `me` and `home` via the same underlying alias mechanism).
+  - User CRUD: `user`, `set_user`, `clear_user`, `all_users`, `find_users_by_inat_id`.
+  - Space/domain CRUD: `get_scope`, `set_scope_value`, `get_places`, `get_projects`,
+    `get_events`, plus domain **import/export** (JSON/TOML dump & load for instance/server
+    bootstrapping).
+- Update `user_add` (and add `user_remove` / `user_set`) in `dronefly-core` to persist
+  directly via `Workspace` instead of instructing users to hand-edit `config.toml` and
+  restart `dronefly-cli`.
+- Clarify `is_member` contract: Core checks scope membership records (used by CLI and
+  non-guild contexts), while Discord ports may combine or override with live guild
+  membership resolution.
 
-### 4. Shared command bodies (Phase D, after the contract)
-- `dronefly-core/dronefly/core/commands/user.py`: framework-agnostic services
-  (`show_user`, `add_user`, `remove_user`, `show_settings`, `set_setting`, `list_users`)
-  returning data/strings.
-- `dronefly-discord`: render those results to embeds.
-- `dronefly` (Red) and `bombus` (app commands): declarations + ctx adapter + backend.
+### Step 3: Red `Config` Migration & Cutover (`dronefly` + `dronefly-discord`)
+- Build a one-time migration utility/command in `dronefly` to export Red `Config`
+  schema v4 data (`GLOBAL`, `GUILD`, `USER`, `MEMBER`) into the `dronefly-core`
+  SQLAlchemy store:
+  - Portable domain data (`inat_user_id`, `home`, `lang`, `known_in`, `known_all`,
+    `places`, `projects`, portable `event_projects`, hub/satellite `server` links) →
+    migrated into `dronefly-core` SQLAlchemy DB.
+  - Discord-only bot settings (`bot_prefixes`, `autoobs`, `dot_taxon`, `listen`,
+    `manage_*_role`, `active_role`, `beta_role`, `inactive_role`, event Discord role
+    bindings) → remain in a slim Discord-only Red `Config` or Discord port extension
+    store, decoupled from `Workspace`.
+- Cut `dronefly`'s `ContextWorkspace` over to read/write the `dronefly-core` store
+  directly (retiring Red `Config` as authority for iNat entities).
+- Move `format_user_settings` (or a core plain-text/data formatter counterpart) into
+  `dronefly-core` so CLI and Discord share formatting logic while `dronefly-discord`
+  handles embed rendering.
 
-### 5. Bombus onboarding
-- Add `bombus` to `dronefly-monorepo` `[tool.uv.sources]`/members; drop absolute
-  `file:///` URLs and the `sys.path` hack; switch `setuptools` → `uv_build`.
-- `dronefly.core.models.config.Config` → `Workspace`; `Context(config=...)` →
-  `Context(workspace=...)`; wire a `JsonWorkspace`.
-- Implement `user`/`me` as app commands on the shared services.
-- Separate catch-up task for other Dronefly features (beyond taxon/image).
+### Step 4: Shared Command Services & Bombus Onboarding
+- Extract framework-agnostic command services in `dronefly-core/dronefly/core/commands/user.py`
+  (`show_user`, `add_user`, `remove_user`, `show_settings`, `set_setting`, `list_users`).
+- Modernize **Bombus**:
+  - Add `bombus` to `dronefly-monorepo` `[tool.uv.sources]`/members; drop `file:///`
+    URLs and `sys.path` hacks; migrate `setuptools` → `uv_build`.
+  - Replace `Config` / `Context(config=...)` with `Workspace` / `Context(workspace=...)`
+    backed by the `dronefly-core` SQLAlchemy store.
+  - Wire `user` / `me` app commands onto the shared core services + `dronefly-discord`
+    helpers/embeds.
 
-## Risks / open questions
-- Red `Context` vs interaction contexts (`send`, `typing`, `clean_prefix`) need a
-  protocol; `dronefly.discord.commands.InteractionContext` exists but is minimal.
-- Config schema migrations (`schema_version`, `known_in`, nested `event_projects`)
-  must be preserved when moving off Red.
-- Red menus/predicates have no direct discord.py equivalent; `dronefly-discord/menus.py`
-  is the intended replacement but is not yet wired for `user list`.
-- Version bumps required when the contract lands: `dronefly-core`, `dronefly-discord`,
-  and all dependent pins (`dronefly`, `dronefly-cli`), then `uv lock`.
+## Risks / Open Questions
+- **Async vs. Sync SQLAlchemy in `dronefly-core`:** Decide whether Core's store uses
+  `sqlalchemy.ext.asyncio` (`aiosqlite`) natively (matching Discord bots) or sync
+  SQLAlchemy wrapped cleanly for async callers.
+- **ID mapping across ports:** Discord uses integer snowflakes (`discord:<id>`), while
+  CLI uses local profile keys (`cli:<name>` or `#<id>`). Prefixing or namespacing
+  scope/actor identifiers in Core avoids collisions if a single DB is shared across
+  ports.
+- **Interaction context protocol:** Red `Context` vs. `discord.py` `Interaction`
+  (`send`, `typing`, `clean_prefix`) needs a clean protocol in `dronefly-discord`
+  (expanding `InteractionContext`) and a pagination/menu replacement for Red menus in
+  `dronefly-discord/menus.py`.
+- **Cross-repo release coordination:** Landing Steps 1–2 requires coordinated version
+  bumps across `dronefly-core`, `dronefly-discord`, `dronefly`, and `dronefly-cli`
+  (`uv lock`).
