@@ -1,6 +1,6 @@
 [project]
 name = "dronefly-monorepo"
-version = "0.1.0"
+version = "0.1.1"
 requires-python = ">=3.11.5,<3.12"
 dependencies = []
 
@@ -19,7 +19,7 @@ pyinaturalist-convert = { git = "https://github.com/pyinat/pyinaturalist-convert
 [tool.uv]
 default-groups = ["members", "dev"]
 override-dependencies = [
-    "starlette>=0.35",
+    "filelock>=4.3.2,<5",
 ]
 prerelease = "allow"
 
