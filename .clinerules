@@ -39,3 +39,82 @@
 ## Style
 - Existing conventions: black (`py311`), flake8 `max-line-length = 100`, pylint, pre-commit hooks,
   `AGPL-3.0-or-later` where headers already exist.
+
+## Repo layout & docs
+- `dronefly-monorepo` is the workspace root: docs, `.clinerules`, and the shared `uv.lock` only; the
+  code lives in the sibling checkouts (`../dronefly`, `../dronefly-core`, `../dronefly-discord`,
+  `../dronefly-cli`, `../dronefly-miner`). These rules cover all of them.
+- Planning/design docs live in `docs/tasks/`: `core-writable-workspace.md` (phase status) and
+  `workspace-toml-schema.md` (data layout). Update them in the same change as the code.
+- Ignore stale leftovers (`../dronefly/.venv`, per-repo lock/env files); the monorepo env is
+  the one.
+
+## Running suites (one repo at a time)
+- Every repo ships a top-level `tests/` package, so one pytest run spanning repos fails with
+  `ModuleNotFoundError: No module named 'tests.<module>'`. Run each repo from its own directory:
+  - `cd ../dronefly-core && uv run --project ../dronefly-monorepo pytest -q` (172 tests)
+  - `cd ../dronefly-discord && uv run --project ../dronefly-monorepo pytest -q` (47)
+  - `cd ../dronefly && uv run --project ../dronefly-monorepo pytest -q` (18)
+  - `cd ../dronefly-cli && uv run --project ../dronefly-monorepo pytest -q` (15)
+- Prove a regression test guards a bug: `git stash push -- <fixed file>`, run the new test (expect
+  failure), then `git stash pop`.
+
+## Line endings (CRLF is normal in `dronefly`)
+- `../dronefly` tracks 41 CRLF files (all of `ebirdcog/`, most of `inatcog/`, including
+  `checks.py`, `commands/user.py`, `tests/test_users.py`); the other repos are ~all LF.
+- `Path.read_text()` / `write_text()` normalise CRLF to LF and turn a small edit into a whole-file
+  diff. Check `git ls-files --eol <path>` first; for `i/crlf` files write back with
+  `path.write_text(text, newline="\r\n")`. black preserves CRLF.
+- Never rewrite unrelated files just to "fix" endings.
+
+## Pre-commit (run it explicitly)
+- `/home/synrg/.local/bin/pre-commit` has a broken shebang (`#!uv run python`) and the installed git
+  hook calls it, so `git commit` fails with "cannot execute". Run
+  `uvx pre-commit run --files <changed files>`; when all hooks pass, `git commit --no-verify`.
+  (`pre-commit install` under a valid interpreter also repairs it.)
+- Hooks: merge-conflict, debug-statements, flake8, black, bandit. black uses its default 88 columns
+  even though flake8 allows 100.
+
+## Schema v5 workspace invariants (bot cutover)
+- One shared `dronefly.core.models.workspace.LayeredWorkspace` per cog. Per-command children come
+  from `LayeredContextWorkspace.build_child(...)`; the store is closed only in `cog_unload`. Never
+  open a second store per command.
+- All runtime reads/writes go through `inatcog.store.WorkspaceConfig`: scoped settings, aliases,
+  `owns_event` scopes, `user_profiles`, `scope_memberships`. Red `Config` is input to the schema
+  2->4 migration only; add no runtime writes to it.
+- `member_event` is a workspace setting, set automatically only by a **main** `ever` event
+  (`WorkspaceConfig.set_events`). A workspace without it has no member badge for anyone (today only
+  guild `615263302485803019` has one). Other servers: `[p]inat set event ever 48611 True`.
+- `is_member()` is computed, never stored: live Discord guild member + active `known_in` membership
+  in that workspace + iNat `observed_by_ids` of the `member_event` project. `known_all` never
+  confers it. The same check grants place/project alias writes (`checks._can_manage`), so never
+  loosen it into "is in the iNat project".
+- The iNat authority is fetched on demand: `cog.api` (`INatAPI`) owns `get_projects` and the only
+  project cache. `cog.inat_client` / `ctx.inat_client` are pyinaturalist `iNatClient`s with **no**
+  `projects_cache`; reading it there silently returns `[]` (the missing-badge bug fixed in
+  `dronefly` `44ecbc6`). `LayeredContextWorkspace.project_observed_by_ids()` is the callback used by
+  both `is_member()` and `make_user_embed()`; `LookupError` fails closed.
+- `build_user_profile()` calls `is_member()` before fetching main projects on purpose; do not add a
+  core reorder. The injected callback is awaited (`inspect.isawaitable`) and fetches on demand.
+
+## Database, migration, and live checks
+- Bot DB: `~/.local/share/dronefly-core/workspace.db` (or `workspace-<instance>.db` if present).
+  `dronefly.db` / `workspace.db` inside a checkout belong to CLI/dev runs; never tweak them to
+  "fix" the bot.
+- The Red JSON import is cookie-gated by `red_import_done` on `("workspace", "global")`
+  (`inatcog/workspace_migrate.py`), so restarts do not re-import. Do not delete the DB to re-run it:
+  delete that cookie row and restart. `apply_bundle` upserts, so the frozen `settings.json` snapshot
+  **overwrites** newer DB values - back up first.
+- Inspect read-only: `sqlite3 -readonly <db> "..."` or
+  `sqlite3.connect(f"file:{db}?mode=ro", uri=True)`.
+- The writable store is stdlib `sqlite3` + `WorkspaceController`
+  (`dronefly/core/workspace/db.py`), not SQLAlchemy (supersedes the original plan). Keep new
+  persistence inside that controller.
+
+## Version bumps across members
+- `dronefly-core`: bump its version, `uv lock`.
+- `dronefly-discord`: bump its own version **and** the `dronefly-core==X` pin (it bumps even for a
+  pin-only change), `uv lock`.
+- `dronefly-cli`: bump the `dronefly-core==X` pin (own version only when its code changes).
+- `dronefly` (bot): bump the `dronefly-discord==X` pin (own version for notable releases only).
+- Then `uv lock` at the monorepo root (shared lock is committed), `uv lock --check`, `uv sync`.

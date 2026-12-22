@@ -46,11 +46,18 @@ Canonical TOML layout for `dronefly-core` workspace state, shared by
    member is computed at call time from three authorities: Discord guild
    membership, the explicit `known_in` workspace membership (a `known_all`
    self-set flag never confers it), and `observed_by_ids` on the
-   member-event iNat project. `ever` with `project_id == 0` is a
+   member-event iNat project. `ever` with `inat_project_id == 0` is a
    pseudo-project that contributes stats and the badge emoji but no iNat
    authority, so it cannot by itself make someone a member. Full members
    may write shared place/project aliases; user-management stays
    role-gated.
+   Ports inject the two external authorities: Discord's `guild.get_member`
+   and iNat's observed-by set. The bot fetches the member-event project on
+   demand through `INatAPI`
+   (`LayeredContextWorkspace.project_observed_by_ids`), so a cold project
+   cache still resolves; a lookup failure fails closed. A workspace with no
+   `member_event` (no main `ever` event) shows no badge for anyone, and
+   `known_all` alone never confers one.
 10. A leading underscore marks node metadata (`_label`, `_created_at`,
     `_updated_at`, plus any extra keys). On import the underscore is
     stripped, so `_env` becomes `metadata["env"]`; on export it is re-added
@@ -180,3 +187,32 @@ SQLite:
 
 The historical schema 2→4 migration is the only operation that still runs
 against Red Config, and it runs before the one-time Red JSON import.
+
+### Member badge resolution (bot)
+
+`LayeredContextWorkspace.is_member()` delegates to `LayeredWorkspace.is_member()`
+(`dronefly/core/models/workspace.py`), which computes - never stores - the
+result from: the `("user", <discord id>)` profile's `inat_user_id`, a live
+Discord guild member, an active `known_in` membership on this workspace scope,
+and the iNat `observed_by_ids()` of the `member_event` project. The bot injects
+the last two authorities; Core imports no Discord or iNat transport.
+
+`project_observed_by_ids()` uses `cog.api` (`INatAPI.get_projects`), which owns
+the only project cache - `cog.inat_client`/`ctx.inat_client` are pyinaturalist
+clients with no cache, and reading `projects_cache` there was the missing-badge
+bug fixed in `dronefly` `44ecbc6`. `build_user_profile()` ordering is
+intentionally unchanged.
+
+Quick live check (read-only) for a guild/user pair:
+
+```python
+store = LayeredWorkspace.from_paths(WORKSPACE_DB_PATH)
+# ctx.guild.get_member(<discord id>) -> Member, cog.api = INatAPI()
+ws = LayeredContextWorkspace(ctx, layered_workspace=store, cog=cog)
+assert await ws.is_member(<discord id>)
+await ws.member_event_profile_kwargs()  # {"member_event_abbrev": "ever", ...}
+```
+
+Only guild `615263302485803019` currently has a `member_event`; other workspaces
+need `[p]inat set event ever 48611 True` (a main `ever` event sets it
+automatically).
