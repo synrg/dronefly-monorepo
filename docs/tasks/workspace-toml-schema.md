@@ -41,7 +41,16 @@ Canonical TOML layout for `dronefly-core` workspace state, shared by
 9. `member_event` is a configurable setting on the workspace scope (`["event", "<ws>:<n>"]`
    in the DB, bare local id in TOML). It replaces the hardwired "ever"
    event used by `UserFormatter` for the member badge. Only workspaces have
-   this setting.
+   this setting. **Membership is never stored.** The workspace only links
+   to the Discord guild and the iNat project; whether someone is a full
+   member is computed at call time from three authorities: Discord guild
+   membership, the explicit `known_in` workspace membership (a `known_all`
+   self-set flag never confers it), and `observed_by_ids` on the
+   member-event iNat project. `ever` with `project_id == 0` is a
+   pseudo-project that contributes stats and the badge emoji but no iNat
+   authority, so it cannot by itself make someone a member. Full members
+   may write shared place/project aliases; user-management stays
+   role-gated.
 10. A leading underscore marks node metadata (`_label`, `_created_at`,
     `_updated_at`, plus any extra keys). On import the underscore is
     stripped, so `_env` becomes `metadata["env"]`; on export it is re-added
