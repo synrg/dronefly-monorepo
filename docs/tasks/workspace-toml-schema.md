@@ -153,3 +153,21 @@ so the import is lossless even for keys added later.
 - Role ids and message ids stored this way are Discord-owned identifiers:
   they are hints that must be checked against Discord at use time, not
   assertions about live Discord state.
+
+### INatCog runtime adapter (schema v5)
+
+The bot keeps the Red-style call surface for compatibility, but the storage
+implementation is `inatcog.store.WorkspaceConfig`. Writers now all land in
+SQLite:
+
+- guild/channel/member/group values -> scoped settings
+- `places`/`projects` -> scoped aliases
+- `event_projects` -> `owns_event` scopes plus `kind="event"` aliases
+- user `home`/`inat_user_id`/`lang`/`known_all` -> `user_profiles`
+- user `known_in` -> workspace memberships; `known_in: [0]` -> `known_dm`
+- `server` -> `["workspace", id]` scope reference; `banned` and other
+  unrecognized user keys remain scoped settings on the user scope
+- `member_event` is a workspace setting; a main `ever` event sets it
+
+The historical schema 2→4 migration is the only operation that still runs
+against Red Config, and it runs before the one-time Red JSON import.
