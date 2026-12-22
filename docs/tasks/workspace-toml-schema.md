@@ -46,6 +46,22 @@ Canonical TOML layout for `dronefly-core` workspace state, shared by
     `_updated_at`, plus any extra keys). On import the underscore is
     stripped, so `_env` becomes `metadata["env"]`; on export it is re-added
     without doubling.
+11. Port-specific namespaces (`channel`, `member`) are opaque to core:
+    core never interprets their settings, only stores and round-trips them.
+    The external system (Discord) is the source of authority for whether
+    the entity exists; core data is Dronefly's preference for it. Callers
+    must re-validate against the external system before acting on them.
+    - `[channel.<channel id>]` keeps any per-channel setting verbatim.
+    - `[member.<guild id>.<discord user id>]` keeps any per-member setting
+      verbatim; the DB key is `"<guild id>:<discord user id>"` (the same
+      composite convention as events).
+    - A `member` scope is **not** a `["user", ...]` profile and **not** a
+      `scope_memberships` row: it holds preferences for a member of a guild,
+      whereas `("user", uid)` is the portable iNat-linked profile and
+      memberships are Dronefly/event membership.
+    - The exporter emits these sections by default (a dump is lossless);
+      pass `include_channel_scopes=False` / `include_member_scopes=False`
+      to omit them from portable TOML.
 
 ## Layout
 
@@ -96,6 +112,13 @@ source = "workspace.1"
 target = "workspace.global"
 relation = "review"
 priority = 5
+
+[channel.123456789]       # ("channel", "123456789"): Discord-owned, opaque to core
+autoobs = true
+dot_taxon = false
+
+[member.111.222]           # ("member", "111:222"): Discord-owned, opaque to core
+auto_respond = true
 ```
 
 ## Importer-specific notes
@@ -109,3 +132,24 @@ priority = 5
   are imported as settings on the user scope.
 - `ReadOnlyTomlOverlay` is built on `build_from_toml`, so it reads exactly
   this layout (there is no second schema).
+
+### Red section mapping (schema 4 -> schema 5)
+
+Every Red section is imported, and every key the importer does not consume
+structurally is stored as a scoped setting **verbatim** under its Red name,
+so the import is lossless even for keys added later.
+
+| Red section | Scope | Notes |
+|---|---|---|
+| `GLOBAL` | `("workspace", "global")` | `home` additionally lands as `inat_place_id`; `schema_version` is bot migration state and is skipped |
+| `GUILD` | `("workspace", <gid>)` | `places`/`projects` become aliases, `event_projects` become event scopes, `home` becomes `inat_place_id`, `server` (hub) becomes `["workspace", id]`, everything else verbatim |
+| `TEXTCHANNEL` | `("channel", <cid>)` | all keys verbatim (`autoobs`, `autoobs_preview`, `dot_taxon`) |
+| `MEMBER` | `("member", "<gid>:<uid>")` | all keys verbatim (`auto_respond`) |
+| `USER` | `("user", <uid>)` | `home`/`inat_user_id`/`lang`/`known_all` become profile columns; `server` becomes `["workspace", id]`, `known_in` becomes memberships, the DM marker `known_in: [0]` becomes `known_dm = true` on the user scope (not a fake `("workspace", "0")`), everything else verbatim |
+
+- Users with no profile content (no `inat_user_id`, `home`, `lang` or
+  `known_all`) are still imported when they carry any other setting, so a
+  user with only `lang` set is not dropped.
+- Role ids and message ids stored this way are Discord-owned identifiers:
+  they are hints that must be checked against Discord at use time, not
+  assertions about live Discord state.
