@@ -46,7 +46,7 @@ Anything that survives all four is a deliberate, documented exception.
 | commandstats | Flare-Cogs | `,cmd` usage counts (owner only) | **inline** - collect our own command stats |
 | serverstats | Trusty-cogs | counts reaction-button events our cog emits | **inline** - same stats story as commandstats |
 | say | Laggrons-Dumb-Cogs | `,say #chan text`; installed from Laggron's `dpy2.0` branch | **inline or move to Dumbo** - trivial to own |
-| fifo | Fox-V3 | scheduled `,ebird hybrids` runs per channel/location; we run our own PR branch | **inline** - it is already effectively ours |
+| fifo | Fox-V3 | scheduled `,ebird hybrids` runs per channel/location; we run our own PR branch | **sunset with ebirdcog** - see *ebird retirement instance* below |
 | retrigger | Trusty-cogs | experimental `,tbird` = `,t` + `,xcsp` | **drop** unless used; experimental and ours-only |
 | embedutils | phen-cogs | `embed global list` / `embed show` for `bonapkey`, `mapkey` | **inline or drop** - we generate embeds already |
 | timezone | aikaterna-cogs | `,time me` / `,time compare` | **move to Dumbo** or inline if used on Dronefly servers |
@@ -54,6 +54,21 @@ Anything that survives all four is a deliberate, documented exception.
 Every other cog on Dronefly is core Red and out of scope for this plan. The
 *installed* repo list is wider than this (AAA3A, Seina, vex, ...): configured
 repos are not evidence of use, so prune repos that own no loaded cog.
+
+## ebird retirement instance
+
+`fifo` exists **only** to schedule `,ebird hybrids` for the ebird use case, and
+`ebirdcog` is explicitly discontinued (kept frozen in this repo, no new work).
+Rather than inlining a dead cog, retire the pair together:
+
+- Stand up a **small vanilla Red instance** that runs only the frozen `ebirdcog`
+  (and the minimum needed to schedule it), with none of the Dronefly stack.
+- Migrate the one server that still uses it, then drop `fifo` from
+  Dronefly/SeedWasp/Dumbo - and with it the Fox-V3 PR branch we maintain.
+- Motivational note: that server's owner is the reason Dronefly exists at all, so
+  the commitment is to *keep the service running*, not to keep a scheduling cog in
+  the main bots. Consider whether even `fifo` is needed there (a plain Red task or
+  cron may do), which would remove the last third-party cog from that path.
 
 ## Fork-compatibility risk (do this before trusting the fork in production)
 
@@ -79,7 +94,9 @@ commands respond, and its background tasks (feeds, status loops) run for a day.
 2. Write the compatibility matrix above by loading each cog on the fork locally
    (3.11 and 3.13), recording load errors.
 3. Announce the rss/rssnotifier sunset before moving them, then move.
-4. Only then start inlining (tags/TagScript last - it is the most valuable and the
+4. Stand up the ebird retirement instance and migrate that server (see above), then
+   drop `fifo` and its Fox-V3 PR branch from the main bots.
+5. Only then start inlining (tags/TagScript last - it is the most valuable and the
    most entangled with the participant docs).
 
 ## Guardrail
