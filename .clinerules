@@ -116,13 +116,21 @@
   core reorder. The injected callback is awaited (`inspect.isawaitable`) and fetches on demand.
 
 ## Database, migration, and live checks
-- Bot DB: `~/.local/share/dronefly-core/workspace.db` (or `workspace-<instance>.db` if present).
-  `dronefly.db` / `workspace.db` inside a checkout belong to CLI/dev runs; never tweak them to
-  "fix" the bot.
+- Bot DB: `data/<instance>/cogs/INatCog/workspace.db` inside the Red instance data dir, resolved with
+  `data_manager.cog_data_path(cog)` (`inatcog.workspace.cog_workspace_db_path`). Keeping it there
+  means Red's own `redbot-setup backup` covers it, and every instance gets a **separate** DB - so
+  each bot has its own `red_import_done` cookie and imports its own `settings.json`.
+- Standalone default (not the bot's): `~/.local/share/dronefly-core/workspace.db`, used by
+  `dronefly-cli` and read-only tooling. `dronefly.db` / `workspace.db` inside a checkout belong to
+  CLI/dev runs; never tweak them to "fix" the bot.
+- A DB written by a newer schema is refused (`SchemaVersionError` in `workspace/db.py`); do not
+  bypass it - restore a backup made by a matching version instead.
 - The Red JSON import is cookie-gated by `red_import_done` on `("workspace", "global")`
   (`inatcog/workspace_migrate.py`), so restarts do not re-import. Do not delete the DB to re-run it:
   delete that cookie row and restart. `apply_bundle` upserts, so the frozen `settings.json` snapshot
   **overwrites** newer DB values - back up first.
+- A failed import does not fail silently: the cog records it and every command then raises
+  `CheckFailure` (see `_workspace_init_error`). Check the bot log before assuming the DB is fine.
 - Inspect read-only: `sqlite3 -readonly <db> "..."` or
   `sqlite3.connect(f"file:{db}?mode=ro", uri=True)`.
 - The writable store is stdlib `sqlite3` + `WorkspaceController`

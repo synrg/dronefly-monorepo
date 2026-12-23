@@ -206,6 +206,9 @@ intentionally unchanged.
 Quick live check (read-only) for a guild/user pair:
 
 ```python
+# Standalone/CLI default; the Red bot resolves this per instance instead, with
+# inatcog.workspace.cog_workspace_db_path(cog) ->
+#   data/<instance>/cogs/INatCog/workspace.db
 store = LayeredWorkspace.from_paths(WORKSPACE_DB_PATH)
 # ctx.guild.get_member(<discord id>) -> Member, cog.api = INatAPI()
 ws = LayeredContextWorkspace(ctx, layered_workspace=store, cog=cog)

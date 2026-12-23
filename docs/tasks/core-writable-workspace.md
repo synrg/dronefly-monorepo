@@ -18,10 +18,10 @@ Related completed work:
 | `dronefly` | `5c1d46b` `8a6b86b` `ec796ad` `d7d18bd` `3e2ad1c` `71ff31c` `03c618f` `e9d792d` `62d72d1` `44ecbc6` | `LayeredContextWorkspace` + one shared store; `WorkspaceConfig` writers; Red JSON migration; `resolve_user_context`; computed badge and member permissions; observed-by fetched via `INatAPI` (`44ecbc6`). |
 | `dronefly-monorepo` | `f0c2e14` `ee0580d` `cc7ce8b` `d3abb94` `6d36156` | TOML schema, scope/channel/member mapping, DB-adapter cutover, member authority, `dev8` lock. |
 
-Test state at hand-off: core **172**, discord **47**, bot **18**, CLI **15** passing. Verified live
-against `~/.local/share/dronefly-core/workspace.db`: the badge shows for a registered member of the
-`ever` project, disappears after `,user remove`, and does not show for project members who are not
-registered on that server (all intended).
+Test state at hand-off: core **175**, discord **47**, bot **22**, CLI **15**, miner **1** passing.
+Verified live against the standalone dev DB (`~/.local/share/dronefly-core/workspace.db` at the
+time): the badge shows for a registered member of the `ever` project, disappears after `,user
+remove`, and does not show for project members who are not registered on that server (all intended).
 
 ## Goal
 Make `dronefly-core` the authoritative, frontend-agnostic persistence and domain layer
@@ -115,11 +115,57 @@ the badge always failed closed even with a correct DB. It now goes through
 (`INatAPI` caches per id, so a cold cache still resolves) and fails closed on `LookupError`.
 `build_user_profile()` ordering in Core was deliberately left unchanged.
 
+## DB placement & multi-bot topology (2026-12-23)
+
+**Decision: each bot instance owns its own DB, colocated with the cog's Red data.**
+
+`data/<instance>/cogs/INatCog/workspace.db`, resolved by
+`inatcog.workspace.cog_workspace_db_path(cog)` via `data_manager.cog_data_path(cog)`.
+
+Why this placement:
+- Red's `create_backup` (behind `redbot-setup backup`, used by `dronefly-bots/bin/backup_redbot`
+  and rsynced offsite) archives `data/<instance>/**`, excluding only downloader code
+  (`CogManager/cogs`) and logs - so the DB is covered by existing machinery with no new hooks.
+- It makes the `red_import_done` cookie per-instance, so every bot imports its own
+  `settings.json`. With one shared DB the first instance to load imported and set the cookie, and
+  the other instances silently never migrated.
+- It removes cross-instance SQLite write contention: one writer per DB, as
+  `WorkspaceController` assumes.
+
+`bin/backup_redbot` now runs `PRAGMA wal_checkpoint(TRUNCATE)` per instance first, so the copied
+file is self-contained. That narrows but does not eliminate the window while bots keep running; a
+perfectly consistent snapshot needs the bot quiesced or the `sqlite3` online-backup API.
+
+`WORKSPACE_DB_PATH` (`~/.local/share/dronefly-core/workspace.db`) remains the standalone/CLI default
+(`dronefly-cli`, read-only tooling) and is **not** the bot's DB.
+
+### Deferred: one shared config across bots
+The long-term goal is a unified config that could be shared between multiple bots. It is blocked on
+backup: Red has no hook that knows what to do with material outside an instance's data dir, so a
+shared DB would have no restore story. Revisit once there is a backup path for shared state (ours or
+Red's); until then, per-instance DBs are the pragmatic compromise.
+
+### Deferred: multiple bots on one DB
+Three independent hazards, all needing design work before sharing:
+- **Locking:** SQLite (WAL) with several writers breaks `WorkspaceController`'s single-writer
+  assumption - `database is locked` under load. Needs at least a busy/retry policy.
+- **Lifecycle:** bots start and stop independently, so there is no quiescent moment for maintenance
+  (backups, migrations) on a shared DB.
+- **Staggered upgrades:** an old and a new build pointed at one DB means schema skew between
+  concurrent readers and writers. Needs a forward/backward compatibility window; today's guard only
+  refuses a *newer* schema (`SchemaVersionError`).
+
+### End state: API-mediated writes
+The intended end state is to mediate database writes through an API service (single writer,
+PostgreSQL behind it), with bots as clients. Per-instance SQLite DBs are the interim and do not
+prejudice that move: `WorkspaceController` is the seam a client would slot into.
+
 ## Proposed Design & Phased Execution
 
 ### Step 1: Persistence & Loose Scope Model (`dronefly-core`) - LANDED
 - As built: `dronefly/core/workspace/db.py` (stdlib `sqlite3`) + `WorkspaceController` async
-  wrappers; default DB `~/.local/share/dronefly-core/workspace.db`.
+  wrappers. The bot keeps its DB per instance inside the Red data dir (see *DB placement* below);
+  `WORKSPACE_DB_PATH` (`~/.local/share/dronefly-core/workspace.db`) is the standalone/CLI default.
 - Core tables / entities (Schema v5):
   - **Scopes & ScopeLinks:** opaque `(scope_type, scope_id)` keys + directed
     parent/linked edges with cycle-safe graph traversal.
