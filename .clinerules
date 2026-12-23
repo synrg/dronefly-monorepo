@@ -70,13 +70,18 @@
 - `black` preserves the file's dominant EOL, so it never re-introduces CRLF once files
   are LF — the `mixed-line-ending` hook is the backstop, not black.
 
-## Pre-commit (run it explicitly)
-- `/home/synrg/.local/bin/pre-commit` has a broken shebang (`#!uv run python`) and the installed git
-  hook calls it, so `git commit` fails with "cannot execute". Run
-  `uvx pre-commit run --files <changed files>`; when all hooks pass, `git commit --no-verify`.
-  (`pre-commit install` under a valid interpreter also repairs it.)
-- Hooks: merge-conflict, debug-statements, flake8, black, bandit. black uses its default 88 columns
-  even though flake8 allows 100.
+## Pre-commit (it runs on commit — do not skip it)
+- Hooks are installed in every repo's `.git/hooks/pre-commit` and run on `git commit`. They pass on a
+  clean tree; **do not use `git commit --no-verify`** — skipping the hooks is what let CRLF and lint
+  drift back in before. If a hook fails, fix the cause and commit again.
+- The hooks exec a uv-cached interpreter directly (`INSTALL_PYTHON` in `.git/hooks/pre-commit`), so
+  they work even though they bypass `~/.local/bin/pre-commit`. `pre-commit` itself is installed with
+  `uv tool install pre-commit`; if the hook ever reports a missing interpreter (e.g. after
+  `uv cache prune`), re-run `pre-commit install` in that repo.
+- Run hooks manually with `pre-commit run --files <changed files>` (or `--all-files`). Every repo's
+  tree is clean under `--all-files`; keep it that way.
+- Hooks: merge-conflict, debug-statements, **mixed-line-ending (`--fix=lf`)**, flake8, black, bandit.
+  black uses its default 88 columns even though flake8 allows 100.
 
 ## Schema v5 workspace invariants (bot cutover)
 - One shared `dronefly.core.models.workspace.LayeredWorkspace` per cog. Per-command children come
