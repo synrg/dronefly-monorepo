@@ -1,63 +1,76 @@
 # Backlog: small parked items
 
 Status: living list (started 2026-12-23) for items too small to warrant their own
-doc. Bigger efforts get their own file in this directory.
+doc. Bigger efforts get their own file in this directory. Implemented items move to
+`## Done` at the end so their reasoning survives.
 
-Nothing parked right now.
+## Parked
 
-The first entry - disclosing the optional privileged intents in the inatcog end
-user data statement - was implemented on 2026-12-23 via Red 3.5's
-`optional_privileged_intents` / `required_privileged_intents` metadata; see
-`dronefly/inatcog/info.json` and `dronefly/inatcog/tests/test_info_json.py`.
+### Alert when Apis loses a privileged intent
 
-They degrade rather than gate: `inatcog/intents.py` logs one warning per missing
-intent after startup, appends the same explanation to the setting/status output of
-the affected features (autoobs, dot_taxon, `[p]user list`), and the feature help
-says so. Settings are never refused - do not turn these into hard checks.
+**Recorded 2026-12-23.**
 
-Live coverage of the absent-intent paths is `dronefly-bots/checklists/intents.toml`:
-CuckooBee cannot have those intents (it sits in Red's support server, so Discord's
-privileged-intent review applies and we deliberately never applied), which makes it the
-permanent way to exercise a gateway that never delivers message text and a partial member
-cache. Apis is the small instance that has them, and covers the enabled half.
+**Why.** `inatcog/intents.py` logs one warning per missing optional privileged intent at
+startup, but nothing watches it. Apis is the instance the release checklists use for the
+*enabled* half (`dronefly-bots/checklists/intents.toml`, section 3), and it keeps `Guild
+Members` / `Message Content` only because it stays a small bot. Growing past the server
+count that triggers Discord's privileged-intent review, or being removed and re-invited to
+a server, takes them away silently - and today the first signal is a checklist pre-flight,
+i.e. during a release instead of before one.
 
-## inatcog end user data statement: disclose the optional privileged intents
+**What.** A daily check that pages on any `privileged intent` line from the Apis journal:
 
-**Status:** parked (recorded 2026-12-23)
+```
+journalctl -u red@Apis --since '-1 day' | grep 'privileged intent'
+```
 
-**Why.** Red shows a cog's `end_user_data_statement` via `,mydata` and in the cog
-info - it is the disclosure users actually see, and it is separate from
-`PRIVACY-POLICY.md`. The cog relies on two **optional** privileged intents:
+Put it where the other instance health checks live, and give any future load-bearing
+instance the same treatment.
 
-- **Guild Members** - membership list maintenance: it checks whether each Discord
-  user recorded in Dronefly's config is (still) a member of the guild and shows
-  their status in the list.
-- **Message Content** - listener-based features: `autoobs` and `dot_taxon` read
-  message text to spot iNaturalist URLs/taxa.
+**Then.** Cite the alert from `intents.toml` pre-flight step 2 instead of leaving the
+tester to grep by hand.
 
-`PRIVACY-POLICY.md` already discloses both (Message content line 23, Guild Members
-line 25). The in-cog statement does not mention them:
+## Done
 
-> "This cog stores user ids linked to corresponding external API user ids for the
-> purpose of fetching their information from the API, and user preferences for the
-> cog."
+### inatcog end user data statement: disclose the optional privileged intents
 
-**What.** Extend `inatcog/info.json` → `end_user_data_statement` to add: the cog
-requests optional privileged intents; Guild Members is used for membership-list
-status; Message Content is used by the listener features; without them those
-features are unavailable but the rest of the cog works; and nothing from either
-intent is stored by us beyond what the statement already discloses.
+**Done 2026-12-23**, via Red 3.5's `optional_privileged_intents` /
+`required_privileged_intents` metadata.
 
-**Where.**
+**Why it mattered.** Red shows a cog's `end_user_data_statement` via `,mydata` (in the
+`,mydata 3rdparty` attachment) and in the cog info - it is the disclosure users actually
+see, and it is separate from `PRIVACY-POLICY.md`, which already named both intents
+(Message content line 23, Guild Members line 25). The in-cog statement did not, so it
+lagged the policy:
 
-- `dronefly/inatcog/info.json` (`end_user_data_statement`) - the change.
-- `dronefly/PRIVACY-POLICY.md` - already covers it; keep the wording aligned so the
-  two do not drift.
-- `INSTALL.md` / `CONTRIBUTING.md` if either grows a "bot setup / intents" note.
-- Release note: the statement is user-visible in `,mydata` output.
+- **Guild Members** - membership list maintenance: whether each Discord user recorded in
+  Dronefly's config is (still) a member of the guild, and their status in the list.
+- **Message Content** - listener features: `autoobs` and `dot_taxon` read message text to
+  spot iNaturalist links and taxa.
 
-**Care.** Only call them "optional" if the cog really degrades gracefully: today
-the listeners simply do not fire without Message Content, and membership status is
-unavailable without Guild Members. Verify both, and consider logging one warning at
-cog load when either intent is missing, so the missing-feature reports explain
-themselves.
+**What shipped.** The two `info.json` keys plus the extended statement
+(`optional_privileged_intents` with an empty `required_privileged_intents`, because Red's
+schema makes the second mandatory once the first is present), `inatcog/intents.py` for the
+warnings, and the disclosure in the feature help. Tests: `test_info_json.py` runs the
+declaration through Red's own `ensure_privileged_intents`; `test_intents.py` covers the
+notice wording, the startup logging and the help notes.
+
+**Degradation (as shipped).** They degrade rather than gate: `inatcog/intents.py` logs one
+warning per missing intent after startup, appends the same explanation to the setting/status
+output of the affected features (autoobs, dot_taxon, `[p]user list`), and the feature help
+says so. Settings are never refused.
+
+**Live coverage.** `dronefly-bots/checklists/intents.toml`. CuckooBee cannot have those
+intents (it sits in Red's support server, so Discord's privileged-intent review applies and
+we deliberately never applied), which makes it the permanent way to exercise a gateway that
+never delivers message text and a partial member cache. Apis is the small instance that has
+them, and covers the enabled half - see the Parked item above for keeping that true between
+releases.
+
+**Still manual.** The `,mydata 3rdparty` rendering and the gateway-level absent-intent
+behaviour - `dronefly-bots/checklists/intents.toml`.
+
+**Care (standing instruction).** They are only "optional" while the cog really degrades
+gracefully: without Message Content the listeners do not fire, and without Guild Members
+membership status is unavailable. Do not add hard checks.
+
