@@ -60,8 +60,9 @@
   code lives in the sibling checkouts (`../dronefly`, `../dronefly-core`, `../dronefly-discord`,
   `../dronefly-cli`, `../dronefly-miner`). These rules cover all of them.
 - Planning/design docs live in `docs/tasks/`: `core-writable-workspace.md` (phase status),
-  `workspace-toml-schema.md` (data layout) and `third-party-cogs.md` (parked plan to shed
-  third-party Red cogs as we move off Red). Update them in the same change as the code.
+  `workspace-toml-schema.md` (data layout), `third-party-cogs.md` (parked plan to shed
+  third-party Red cogs as we move off Red) and `backlog.md` (small parked items). Update them
+  in the same change as the code.
 - Ignore stale leftovers (`../dronefly/.venv`, per-repo lock/env files); the monorepo env is
   the one.
 
