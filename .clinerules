@@ -62,8 +62,9 @@
 - Planning/design docs live in `docs/tasks/`: `core-writable-workspace.md` (phase status),
   `workspace-toml-schema.md` (data layout), `third-party-cogs.md` (parked plan to shed
   third-party Red cogs as we move off Red), `hosts.md` (primary/standby topology, the
-  verified standby gaps, and the failover runbook) and `backlog.md` (small parked items).
-  Update them in the same change as the code.
+  verified standby gaps, and the failover runbook), `cutover-0.7.md` (the ordered plan and
+  work windows for merging to main and moving production off 0.6) and `backlog.md` (small
+  parked items). Update them in the same change as the code.
 - Ignore stale leftovers (`../dronefly/.venv`, per-repo lock/env files); the monorepo env is
   the one.
 

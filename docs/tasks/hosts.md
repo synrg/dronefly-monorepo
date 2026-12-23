@@ -81,6 +81,10 @@ skips both rsyncs and exits non-zero. Exit codes alone did not catch this incide
 step succeeded while rsync mirrored old data - so the freshness assertion is the guard that
 would have.
 
+`check_standby` should pass for repos, env, service and data before a failover can be trusted;
+the ordering that gets it there - and the merge and cutover that follow - is
+`cutover-0.7.md`.
+
 **Follow-up, done 2026-12-23.** `~/dronefly-bots` on `bgpc` still held the *buggy* script
 (it had been stale at `be714fb` since before the uv-launch change), so copying from that
 checkout would have silently reverted the fix. `dronefly-bots` was pushed, the checkout
