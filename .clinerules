@@ -68,6 +68,12 @@
   (`path:`) because a standalone checkout cannot resolve their `../dronefly-core` path source; their
   `uv sync --locked` therefore also needs `core@main` to still match the pinned `dronefly-core==X`, so
   a core version bump and the dependent's pin bump + relock belong in the same round.
+- Manual release checks live in `../dronefly-bots/checklists/` and are driven by
+  `../dronefly-bots/bin/run_checklist`: `config-layer.toml` for anything touching the store,
+  workspace or the Red import, `smoke.toml` for routine dev releases. They cover only what
+  automation cannot (real `settings.json`, live guild permissions, real iNat responses, restarts) -
+  so when a manual step fails, add the automated test that would have caught it and then narrow or
+  delete the step.
 
 ## Line endings (LF is the invariant, everywhere)
 - All tracked text files are LF in the blob, the index, and the worktree, on every OS.
