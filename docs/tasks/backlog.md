@@ -6,6 +6,59 @@ doc. Bigger efforts get their own file in this directory. Implemented items move
 
 ## Parked
 
+### Backup cogs: what already shipped, and what a fork patch would still add
+
+**Recorded 2026-12-23.** Verified against upstream GitHub and against our fork.
+
+**The memory checks out, with a twist.** No PR is titled "backup cogs". The capability is
+`redbot-setup restore` - **#6709**, merged **2026-05-13** into **3.5.25**, closing #2947
+("[Backup/Downloader] Option to auto-reinstall cogs from backup"), which had carried the
+**3.6.0** milestone until 2026-03-29. It is already in our fork (base tag 3.5.26) as
+`a234fc1e`, alongside #6755 (repo list in the backup) and #6864 (docs on what a backup
+contains). So we are not waiting on 3.6 for this: it shipped two minor releases ago, and
+production's PyPI 3.5.26 has it today as well.
+
+**What it does** (`create_backup` + `restore_instance`):
+
+- the tarball holds instance data plus `cogs/RepoManager/repos.json` - `{url, name,
+  branch}` per repo - and deliberately **excludes** `CogManager/cogs/`,
+  `RepoManager/repos/`, `Downloader/lib/`, `Audio/logs/`, `Lavalink.jar` and
+  `__pycache__` (the comment in `create_backup` states the reason: those "can be
+  reinstalled using the restore command");
+- `redbot-setup restore` re-adds the repos and **reinstalls the cogs**
+  (`--skip-downloader-restore` opts out; `--no-prompt` makes it scriptable).
+
+**What it does not do** - the real opening for a fork patch:
+
+1. **No pinned revisions.** `repos.json` records the branch, not the installed commit, so
+   a restore takes whatever that branch points at now. A restore can therefore silently
+   change cog code, or fail when the branch was renamed.
+2. **No cog code in the tarball.** A repo that is deleted, or a private repo we lose
+   access to, cannot be restored at all - #6864 documents this as a known limitation, and
+   it is precisely the scenario a backup exists for.
+
+**Why it matters to us now** (found while auditing the standby; see `hosts.md`): our
+failover untars the tarball with `bin/restore_redbot`, which restores *data only* - the
+cog code is absent by design. The standby happens to have cogs from 2026-05, so a
+failover today would come up on that stale code and nothing would say so.
+
+**Investigate, in this order:**
+
+1. Move the failover runbook onto `redbot-setup restore --no-prompt` instead of the
+   untar path, and measure it: what it pulls, how per-repo failures surface, and what it
+   does when a repo has vanished. This needs no fork patch and unblocks nothing else.
+2. If (1) shows revision drift actually hurting, record **pinned revisions** at backup
+   time and honour them at restore - small, well-scoped, and carryable ahead of upstream
+   precisely because we will be running the fork.
+3. Only then weigh embedding the cog code itself in the tarball. Self-contained backups
+   that survive a deleted repo, at the cost of size, licensing questions, and staleness.
+
+**Blocker for (2) and (3), not (1):** the production bots do not run the fork yet - the
+venv resolves Red 3.5.26 from PyPI and `/home/redbot/Red-DiscordBot` sits on
+`3.5.8-fixes` (verified in `hosts.md`). A backup format extended only in the fork would be
+a trap while production is on stock Red: a restore into stock Red would ignore or reject
+the extra data. Item (1) works on stock Red and should be done regardless.
+
 ### Standby host: align it with the monorepo layout, then keep it current
 
 **Recorded 2026-12-23.** See `docs/tasks/hosts.md` for the verified gap list.

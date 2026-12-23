@@ -147,3 +147,9 @@ Run as `redbot` on `atutuwej`, from the same refs the primary is on. This is the
   so it rides along in the same tarball - after 0.7, a standby running pre-0.7 code
   cannot read a restored database, which is the strongest argument for keeping the
   standby's code current.
+- **A tarball contains no cog code.** `create_backup` excludes `CogManager/cogs/` and
+  `RepoManager/repos/` and records only each repo's `{url, name, branch}`; reinstalling is
+  `redbot-setup restore`'s job (Red 3.5.25+, so production has it). `bin/restore_redbot`
+  only untars, so a host without the cogs would come up with none - and this standby,
+  with its 2026-05 copies, would come up on stale ones without saying so. Moving the
+  runbook to `redbot-setup restore --no-prompt` is recorded in `backlog.md`.
