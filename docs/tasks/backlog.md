@@ -15,6 +15,10 @@ intent after startup, appends the same explanation to the setting/status output 
 the affected features (autoobs, dot_taxon, `[p]user list`), and the feature help
 says so. Settings are never refused - do not turn these into hard checks.
 
+Live coverage of the absent-intent paths is `dronefly-bots/checklists/intents.toml`:
+CuckooBee has both optional privileged intents disabled on purpose, which is the only
+way to exercise a gateway that never delivers message text and a partial member cache.
+
 ## inatcog end user data statement: disclose the optional privileged intents
 
 **Status:** parked (recorded 2026-12-23)
