@@ -8,12 +8,13 @@
 auto_allow = true
 review_days = 180
 
-[[divergence]]
-package = "filelock"
-our_spec = "<5,>=4.3.2"
-red_pin = "==3.16.1"
-reason = "filelock 3.16.1 (Red's pin) carries known CVEs fixed in 4.3.0; we keep the lock because Dronefly/SeedWasp rely on the SQLite rate-limit bucket. Nothing else in our tree needs 4.x, and pyrate_limiter only uses FileLock(). Revisit when Red bumps."
-review_by = "2027-06-21"
+# Deliberate divergences from Red's runtime pins, if any.
+# Unlike advisories these are NOT auto-added: a divergence is a choice, so it is
+# recorded with a reason and a review date. `dep_health.py divergence --fail`
+# fails on anything unlisted here.
+#
+# (filelock was listed here until Red came from our fork; the fork pins
+# filelock>=4.3.2 directly, so it is no longer a divergence.)
 
 [[package]]
 package = "aiohttp"

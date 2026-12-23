@@ -86,6 +86,21 @@
 - `black` preserves the file's dominant EOL, so it never re-introduces CRLF once files
   are LF — the `mixed-line-ending` hook is the backstop, not black.
 
+## Red fork
+- Red comes from **our fork**: `synrg/Red-DiscordBot` branch `dronefly/3.5`, a
+  sibling checkout resolved by path from `dronefly/pyproject.toml`
+  (`Red-DiscordBot = { path = "../Red-DiscordBot", editable = true }`). Production
+  deploys therefore need `/home/redbot/Red-DiscordBot` on `dronefly/3.5` too.
+- The fork is **upstream `3.5.x` plus dependency pins only**; see
+  `Red-DiscordBot/DRONEFLY-PATCHES.md` for the patch list and the rebase rule. Rebase
+  it onto each new `3.5.x` tag instead of merging, and drop a patch as soon as a Red
+  release carries the fix.
+- A patch needs an upstream reference when one exists (PR/issue/release). Current:
+  `filelock>=4.3.2,<5` (CVEs in upstream's `3.16.1`; no upstream PR mentions
+  filelock). `aiohttp` 3.9.5 is a candidate but needs Red's suite plus our smoke run.
+- With the fork in place the workspace no longer needs a `filelock` override; if a
+  future Red pin still conflicts, prefer patching the fork over adding an override.
+
 ## Dependencies vs Red's pins
 - Red pins its runtime dependencies with `==` (a stable base for cog authors) and our cog runs
   inside Red's venv, so a floor above a Red pin is both a resolution conflict and an untested
@@ -93,8 +108,8 @@
 - Exceeding a Red pin is allowed, but only deliberately and on the record: add a `[[divergence]]`
   entry to `deps-allowlist.toml` with the reason (advisory id, needed feature) and a `review_by`
   date. `uv run --project dronefly-monorepo python scripts/dep_health.py divergence --fail` fails
-  on anything undocumented. Known divergence: `filelock` (Red `==3.16.1` carries CVEs fixed in
-  4.3.0; the SQLite rate-limit bucket needs the lock).
+  on anything undocumented. Prefer patching the Red fork over diverging (see *Red fork* above);
+  there are currently no undocumented or documented divergences.
 - Advisories inherited from Red's pins cannot be fixed from here. `scripts/dep_health.py audit`
   records them automatically (`auto_allow = true`, 180-day expiry) and fails on *our own*
   advisories, on a stale allowlist, or on an expired entry. Flip `auto_allow = false` when

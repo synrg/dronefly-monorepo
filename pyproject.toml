@@ -13,14 +13,16 @@ dronefly-cli = { path = "../dronefly-cli", editable = true }
 dronefly-core = { path = "../dronefly-core", editable = true }
 dronefly-discord = { path = "../dronefly-discord", editable = true }
 dronefly-miner = { path = "../dronefly-miner", editable = true }
+# Our fork of Red: upstream 3.5.26 plus dependency pins we need (see
+# Red-DiscordBot/DRONEFLY-PATCHES.md). Rebase onto each 3.5.x release.
+Red-DiscordBot = { path = "../Red-DiscordBot", editable = true }
 pyinaturalist = { git = "https://github.com/pyinat/pyinaturalist.git", rev = "main" }
 pyinaturalist-convert = { git = "https://github.com/pyinat/pyinaturalist-convert.git", rev = "main" }
 
 [tool.uv]
 default-groups = ["members", "dev"]
-override-dependencies = [
-    "filelock>=4.3.2,<5",
-]
+# Red comes from our fork (see [tool.uv.sources]), which pins filelock>=4.3.2, so
+# no override is needed; keep this list empty rather than delete the table.
 # Security floors for transitive dependencies we do not declare ourselves but
 # ship anyway (requests -> urllib3/certifi, and cryptography via Red's stack).
 # These keep our deployed environment clean; `scripts/dep_health.py audit`
