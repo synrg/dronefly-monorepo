@@ -380,7 +380,7 @@ wheels = [
 
 [[package]]
 name = "dronefly"
-version = "0.6.dev4"
+version = "0.7.0.dev1"
 source = { editable = "../dronefly" }
 dependencies = [
     { name = "aiohttp-retry" },
@@ -397,8 +397,8 @@ dependencies = [
 requires-dist = [
     { name = "aiohttp-retry", specifier = ">=2.4.5,<3" },
     { name = "aiolimiter", specifier = ">=1.0.0,<2" },
-    { name = "dronefly-discord", specifier = "==0.2.4.dev8" },
-    { name = "dronefly-miner", specifier = ">=0.2.1.dev1" },
+    { name = "dronefly-discord", editable = "../dronefly-discord" },
+    { name = "dronefly-miner", editable = "../dronefly-miner" },
     { name = "ebird-api", specifier = ">=3.0.6,<4" },
     { name = "filelock", specifier = ">=4.3.2,<5" },
     { name = "red-discordbot", specifier = ">=3.5.26,<4" },
@@ -418,7 +418,7 @@ dev = [
 
 [[package]]
 name = "dronefly-cli"
-version = "0.3.2.dev3"
+version = "0.7.0.dev1"
 source = { editable = "../dronefly-cli" }
 dependencies = [
     { name = "dronefly-core" },
@@ -444,7 +444,7 @@ dev = [
 
 [[package]]
 name = "dronefly-core"
-version = "0.5.4.dev8"
+version = "0.7.0.dev1"
 source = { editable = "../dronefly-core" }
 dependencies = [
     { name = "dateparser" },
@@ -483,7 +483,7 @@ dev = [
 
 [[package]]
 name = "dronefly-discord"
-version = "0.2.4.dev8"
+version = "0.7.0.dev1"
 source = { editable = "../dronefly-discord" }
 dependencies = [
     { name = "discord-py" },
@@ -512,7 +512,7 @@ dev = [
 
 [[package]]
 name = "dronefly-miner"
-version = "0.2.1.dev1"
+version = "0.7.0.dev1"
 source = { editable = "../dronefly-miner" }
 dependencies = [
     { name = "alembic" },
@@ -554,7 +554,7 @@ dev = [
 
 [[package]]
 name = "dronefly-monorepo"
-version = "0.1.1"
+version = "0.7.0.dev1"
 source = { virtual = "." }
 
 [package.dev-dependencies]

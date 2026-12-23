@@ -129,10 +129,22 @@
   (`dronefly/core/workspace/db.py`), not SQLAlchemy (supersedes the original plan). Keep new
   persistence inside that controller.
 
-## Version bumps across members
-- `dronefly-core`: bump its version, `uv lock`.
-- `dronefly-discord`: bump its own version **and** the `dronefly-core==X` pin (it bumps even for a
-  pin-only change), `uv lock`.
-- `dronefly-cli`: bump the `dronefly-core==X` pin (own version only when its code changes).
-- `dronefly` (bot): bump the `dronefly-discord==X` pin (own version for notable releases only).
-- Then `uv lock` at the monorepo root (shared lock is committed), `uv lock --check`, `uv sync`.
+## Versioning: one matched set
+- Every shipped component (`dronefly`, `dronefly-core`, `dronefly-discord`, `dronefly-cli`,
+  `dronefly-miner`, `dronefly-doc`) carries the **same base version** `X.Y.Z` and moves as one set;
+  the workspace root (`dronefly-monorepo`) tracks the same number.
+- Development happens on a **dev series** `X.Y.Z.devN`: a new series starts at `.dev1`, and a
+  component republished within the series increments only its own `N`. Starting a series bumps the
+  shared base: MINOR while pre-1.0 (breaking changes are expected), PATCH for fixes only.
+- Pins are exact and follow the set: `dronefly` -> `dronefly-discord==X.Y.Z.devN` and
+  `dronefly-miner>=X.Y.Z.devN`; `dronefly-discord` and `dronefly-cli` -> `dronefly-core==X.Y.Z.devN`.
+- `inatcog/info.json` `requirements` must mirror the bot's pyproject pins: Red installs cog
+  requirements from `info.json`, so a pin updated only in pyproject is ignored by actual users.
+- `dronefly/scripts/update_dev_deps.py` (`BASE_DEPS`) generates those dependency lists; update it in
+  the same round or the next run re-pins the old series and drops any dependency it does not know.
+- Bumping means: every component version, every pin, `inatcog/info.json`, `BASE_DEPS`, then
+  `uv lock` in each member repo **and** at the monorepo root, then `uv lock --check` everywhere.
+- A new dev version does not exist on PyPI yet, so the bot resolves `dronefly-discord` and
+  `dronefly-miner` from sibling checkouts via `[tool.uv.sources]`. pip - and therefore Red's cog
+  installer - ignores that table and installs the pinned versions from PyPI, so end users and CI
+  both get a coherent set.
