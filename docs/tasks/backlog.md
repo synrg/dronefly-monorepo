@@ -3,6 +3,13 @@
 Status: living list (started 2026-12-23) for items too small to warrant their own
 doc. Bigger efforts get their own file in this directory.
 
+Nothing parked right now.
+
+The first entry - disclosing the optional privileged intents in the inatcog end
+user data statement - was implemented on 2026-12-23 via Red 3.5's
+`optional_privileged_intents` / `required_privileged_intents` metadata; see
+`dronefly/inatcog/info.json` and `dronefly/inatcog/tests/test_info_json.py`.
+
 ## inatcog end user data statement: disclose the optional privileged intents
 
 **Status:** parked (recorded 2026-12-23)
