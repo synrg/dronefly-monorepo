@@ -124,10 +124,10 @@ a coherent set - 3,292 tarballs on the primary and on the standby, newest per bo
 The script now also **refuses to publish a stale mirror** (no tarball newer than an hour =>
 skip both rsyncs, exit non-zero), because exit codes alone proved insufficient.
 
-**Follow-up (parked, not yet done):** `~/dronefly-bots` on `bgpc` is still at `be714fb` and
-therefore still holds the buggy script. Push `dronefly-bots`, pull it on `bgpc`, and symlink
-`~/bin/backup_redbot` into the checkout so the repo is the only copy - details in
-`hosts.md`.
+**Follow-up, done 2026-12-23:** `dronefly-bots` pushed, `~/dronefly-bots` on `bgpc`
+fast-forwarded to `43e00e7`, and `~/bin/{backup,restore}_redbot` symlinked into the checkout
+(the old copy kept as `~/bin/backup_redbot.pre-symlink`). `git pull` is now the only
+deployment step for those scripts - details in `hosts.md`.
 
 ### inatcog end user data statement: disclose the optional privileged intents
 

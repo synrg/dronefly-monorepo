@@ -81,11 +81,16 @@ skips both rsyncs and exits non-zero. Exit codes alone did not catch this incide
 step succeeded while rsync mirrored old data - so the freshness assertion is the guard that
 would have.
 
-**Follow-up.** `~/dronefly-bots` on `bgpc` is still at `be714fb`, i.e. it holds the *buggy*
-script, so copying from that checkout would silently revert the fix. Push `dronefly-bots`,
-`git -C ~/dronefly-bots pull --ff-only`, then make `~/bin/backup_redbot` a symlink into the
-checkout the way `~/bin/dronefly-miner.sh` already is, so the repo is the only copy. Until
-then, `bin/check_standby`'s backup checks are what stands between us and a quiet regression.
+**Follow-up, done 2026-12-23.** `~/dronefly-bots` on `bgpc` still held the *buggy* script
+(it had been stale at `be714fb` since before the uv-launch change), so copying from that
+checkout would have silently reverted the fix. `dronefly-bots` was pushed, the checkout
+fast-forwarded to `43e00e7`, and `~/bin/backup_redbot` + `~/bin/restore_redbot` are now
+symlinks into `~/dronefly-bots/bin/`, matching the existing `~/bin/dronefly-miner.sh`. The
+old file is kept as `~/bin/backup_redbot.pre-symlink` for a rollback.
+
+That makes `git pull` in the checkout the *only* deployment step for these scripts - which
+is the property that was missing when the installed copy drifted ahead of the repo. Keep it
+that way: do not copy scripts into `~/bin` by hand again.
 
 
 ## Making the standby ready (the manual steps, in order)
