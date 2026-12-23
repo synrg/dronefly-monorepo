@@ -1,0 +1,44 @@
+# Advisories we inherit from Red's pins and cannot fix from here.
+# Regenerate: uv run --project . python scripts/dep_health.py audit --update
+# Entries expire; CI fails once review_by has passed.
+# Auto-add is on: new Red-inherited advisories are recorded, not triaged by hand.
+# When Dronefly approaches real users, set auto_allow = false to require review.
+
+[policy]
+auto_allow = true
+review_days = 180
+
+[[divergence]]
+package = "filelock"
+our_spec = "<5,>=4.3.2"
+red_pin = "==3.16.1"
+reason = "filelock 3.16.1 (Red's pin) carries known CVEs fixed in 4.3.0; we keep the lock because Dronefly/SeedWasp rely on the SQLite rate-limit bucket. Nothing else in our tree needs 4.x, and pyrate_limiter only uses FileLock(). Revisit when Red bumps."
+review_by = "2027-06-21"
+
+[[package]]
+package = "aiohttp"
+version = "3.9.5"
+red_pin = "==3.9.5"
+reason = "pinned by Red-DiscordBot (==3.9.5); needs a Red bump"
+added = "2026-12-23"
+review_by = "2027-06-21"
+advisories = ["PYSEC-2026-1097", "PYSEC-2026-1099", "PYSEC-2026-1100", "PYSEC-2026-1101", "PYSEC-2026-1103", "PYSEC-2026-1104", "PYSEC-2026-1105", "PYSEC-2026-1106", "PYSEC-2026-1107", "PYSEC-2026-1109", "PYSEC-2026-2094", "PYSEC-2026-2095", "PYSEC-2026-2096", "PYSEC-2026-2097", "PYSEC-2026-2098", "PYSEC-2026-2099", "PYSEC-2026-2100", "PYSEC-2026-2101", "PYSEC-2026-2102", "PYSEC-2026-2103", "PYSEC-2026-2104", "PYSEC-2026-2105", "PYSEC-2026-2106", "PYSEC-2026-2107", "PYSEC-2026-2108", "PYSEC-2026-2109", "PYSEC-2026-2110", "PYSEC-2026-2111", "PYSEC-2026-2112", "PYSEC-2026-2113", "PYSEC-2026-237", "PYSEC-2026-3545", "PYSEC-2026-3546", "PYSEC-2026-3547", "PYSEC-2026-4365", "PYSEC-2026-4366", "PYSEC-2026-4367", "PYSEC-2026-4368", "PYSEC-2026-4369", "PYSEC-2026-4370", "PYSEC-2026-4371", "PYSEC-2026-4389", "PYSEC-2026-4391", "PYSEC-2026-4392", "PYSEC-2026-4393", "PYSEC-2026-4394", "PYSEC-2026-4395", "PYSEC-2026-4397", "PYSEC-2026-4398", "PYSEC-2026-4399", "PYSEC-2026-4400"]
+
+[[package]]
+package = "markdown"
+version = "3.7"
+red_pin = "==3.7"
+reason = "pinned by Red-DiscordBot (==3.7); needs a Red bump"
+added = "2026-12-23"
+review_by = "2027-06-21"
+advisories = ["PYSEC-2026-89"]
+
+[[package]]
+package = "pygments"
+version = "2.19.2"
+red_pin = "==2.19.2"
+reason = "pinned by Red-DiscordBot (==2.19.2); needs a Red bump"
+added = "2026-12-23"
+review_by = "2027-06-21"
+advisories = ["PYSEC-2026-2987"]
+

@@ -1,0 +1,62 @@
+name: Dependency health
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/pyproject.toml"
+      - "**/uv.lock"
+      - deps-allowlist.toml
+      - scripts/dep_health.py
+      - .github/workflows/deps.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/pyproject.toml"
+      - "**/uv.lock"
+      - deps-allowlist.toml
+      - scripts/dep_health.py
+      - .github/workflows/deps.yml
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+    # The workspace root resolves its members by path, so every member has to sit
+    # beside this checkout for `uv sync` to work.
+    - uses: actions/checkout@v7.0.0
+      with:
+        path: dronefly-monorepo
+
+    - uses: actions/checkout@v7.0.0
+      with: { repository: dronefly-garden/dronefly, path: dronefly }
+    - uses: actions/checkout@v7.0.0
+      with: { repository: dronefly-garden/dronefly-core, path: dronefly-core }
+    - uses: actions/checkout@v7.0.0
+      with: { repository: dronefly-garden/dronefly-discord, path: dronefly-discord }
+    - uses: actions/checkout@v7.0.0
+      with: { repository: dronefly-garden/dronefly-cli, path: dronefly-cli }
+    - uses: actions/checkout@v7.0.0
+      with: { repository: dronefly-garden/dronefly-miner, path: dronefly-miner }
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v8.3.2
+      with:
+        enable-cache: true
+        python-version: "3.11"
+
+    - name: Install dependencies
+      working-directory: dronefly-monorepo
+      run: uv sync --locked
+
+    # Fails only on undocumented divergence from Red's runtime pins, or on an
+    # expired divergence entry. filelock is documented in deps-allowlist.toml.
+    - name: Check divergence from Red's pins
+      working-directory: dronefly-monorepo
+      run: uv run python scripts/dep_health.py divergence --fail
+
+    # Fails on advisories in *our* tree (fixable), on a stale allowlist, or on an
+    # expired entry. Advisories inherited from Red's pins are auto-recorded.
+    - name: Attribute advisories
+      working-directory: dronefly-monorepo
+      run: uv run python scripts/dep_health.py audit

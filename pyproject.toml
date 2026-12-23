@@ -21,6 +21,15 @@ default-groups = ["members", "dev"]
 override-dependencies = [
     "filelock>=4.3.2,<5",
 ]
+# Security floors for transitive dependencies we do not declare ourselves but
+# ship anyway (requests -> urllib3/certifi, and cryptography via Red's stack).
+# These keep our deployed environment clean; `scripts/dep_health.py audit`
+# reports anything still outstanding.
+constraint-dependencies = [
+    "certifi>=2026.10.18",
+    "cryptography>=50.0.0",
+    "urllib3>=2.8.0",
+]
 prerelease = "allow"
 
 [dependency-groups]
