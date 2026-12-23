@@ -1,13 +1,23 @@
 # Dronefly workspace rules
 
-## Environment: Python 3.11 for the shared venv, libraries span 3.11-3.14
-- The **shared venv is 3.11** (`dronefly-monorepo` root pins `>=3.11.5,<3.12`) because Red runs the
-  bot on 3.11. Code must still run on 3.11: do not use 3.12+ only syntax or APIs.
-- The libraries (`dronefly-core`, `dronefly-discord`, `dronefly-cli`, `dronefly-miner`) declare
-  `>=3.11.5,<3.15` and CI tests each on **3.11, 3.12, 3.13 and 3.14**. Raise the cap only when a new
-  CPython goes production, and only after the suites pass on it.
-- `dronefly` (bot) and `dronefly-doc` are **3.11-only** in CI: the bot because Red requires 3.11, the
-  docs because they depend on the bot (`dronefly @ git+...@main`).
+## Environment: version floors come from our code, not Red's minimum
+- **Policy:** set `requires-python` from what our code and dependencies actually
+  need, not from the oldest Python Red advertises (its floor is `3.8.1`; we do not
+  chase that). Only the *upper* bound follows the runtime host, and our Red fork
+  now allows 3.10-3.13.
+- The **shared venv is 3.11** (`dronefly-monorepo` root pins `>=3.11.5,<3.12`)
+  because production runs 3.11. Write code that still runs on 3.11: no 3.12+ only
+  syntax or APIs in shared code.
+- The libraries (`dronefly-core`, `dronefly-discord`, `dronefly-cli`,
+  `dronefly-miner`) declare `>=3.11.5,<3.15` and CI tests each on **3.11-3.14**.
+  Raise the cap only when a new CPython goes production, and only after the suites
+  pass on it.
+- `dronefly` (the bot) declares `>=3.11.5,<3.14` and CI tests **3.11-3.13**:
+  Red 3.5's code passes its own suite on 3.12/3.13 in our fork, and 3.14 is
+  currently blocked by Red's `orjson` pin (pyo3 has no 3.14 support). The deployed
+  interpreter stays 3.11 until production moves.
+- `dronefly-doc` stays 3.11-only for now: it depends on the bot from `git@main` and
+  its lock is frozen; widen it when that lock is refreshed.
 - There is exactly one environment: `dronefly-monorepo/.venv`. The sibling repos (`dronefly`,
   `dronefly-core`, `dronefly-discord`, `dronefly-miner`, `dronefly-cli`) are installed editable, so
   `dronefly.core` / `dronefly.discord` / `dronefly.miner` are one implicit namespace package stitched
@@ -101,8 +111,11 @@
   aiodns' `AsyncResolver` default from aio-libs/aiohttp@5a9e500, which does not
   apply because Red dropped aiodns in PR #6312; 3.9.5 was the last 3.9.x and
   carried ~85 advisories). Both are validated against Red's own suite.
-- Because aiohttp 3.14 requires Python >=3.10, the fork supports 3.10-3.11 rather
-  than Red's usual 3.8.1-3.11. Dronefly runs 3.11, so this is fine.
+- The fork's `python_requires` is `>=3.10,<3.14` (upstream's was `>=3.8.1,<3.12`,
+  and upstream already drops the cap under `TOX_RED` on 3.12+): `>=3.10` comes from
+  aiohttp, `<3.14` because Red's `orjson` pin has no 3.14 support yet. Red's own
+  suite passes on 3.11, 3.12 and 3.13 with this fork, so we do not inherit Red's
+  3.8/3.9 floor.
 - With the fork in place the workspace no longer needs a `filelock` override; if a
   future Red pin still conflicts, prefer patching the fork over adding an override.
 - Remaining Red-pinned advisories after the fork: `markdown` and `pygments` (1 each,
