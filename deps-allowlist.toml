@@ -8,23 +8,6 @@
 auto_allow = true
 review_days = 180
 
-# Deliberate divergences from Red's runtime pins, if any.
-# Unlike advisories these are NOT auto-added: a divergence is a choice, so it is
-# recorded with a reason and a review date. `dep_health.py divergence --fail`
-# fails on anything unlisted here.
-#
-# (filelock was listed here until Red came from our fork; the fork pins
-# filelock>=4.3.2 directly, so it is no longer a divergence.)
-
-[[package]]
-package = "aiohttp"
-version = "3.9.5"
-red_pin = "==3.9.5"
-reason = "pinned by Red-DiscordBot (==3.9.5); needs a Red bump"
-added = "2026-12-23"
-review_by = "2027-06-21"
-advisories = ["PYSEC-2026-1097", "PYSEC-2026-1099", "PYSEC-2026-1100", "PYSEC-2026-1101", "PYSEC-2026-1103", "PYSEC-2026-1104", "PYSEC-2026-1105", "PYSEC-2026-1106", "PYSEC-2026-1107", "PYSEC-2026-1109", "PYSEC-2026-2094", "PYSEC-2026-2095", "PYSEC-2026-2096", "PYSEC-2026-2097", "PYSEC-2026-2098", "PYSEC-2026-2099", "PYSEC-2026-2100", "PYSEC-2026-2101", "PYSEC-2026-2102", "PYSEC-2026-2103", "PYSEC-2026-2104", "PYSEC-2026-2105", "PYSEC-2026-2106", "PYSEC-2026-2107", "PYSEC-2026-2108", "PYSEC-2026-2109", "PYSEC-2026-2110", "PYSEC-2026-2111", "PYSEC-2026-2112", "PYSEC-2026-2113", "PYSEC-2026-237", "PYSEC-2026-3545", "PYSEC-2026-3546", "PYSEC-2026-3547", "PYSEC-2026-4365", "PYSEC-2026-4366", "PYSEC-2026-4367", "PYSEC-2026-4368", "PYSEC-2026-4369", "PYSEC-2026-4370", "PYSEC-2026-4371", "PYSEC-2026-4389", "PYSEC-2026-4391", "PYSEC-2026-4392", "PYSEC-2026-4393", "PYSEC-2026-4394", "PYSEC-2026-4395", "PYSEC-2026-4397", "PYSEC-2026-4398", "PYSEC-2026-4399", "PYSEC-2026-4400"]
-
 [[package]]
 package = "markdown"
 version = "3.7"
