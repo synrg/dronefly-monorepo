@@ -103,7 +103,7 @@
   sibling checkout resolved by path from `dronefly/pyproject.toml`
   (`Red-DiscordBot = { path = "../Red-DiscordBot", editable = true }`). Production
   deploys therefore need `/home/redbot/Red-DiscordBot` on `dronefly/3.5` too.
-- The fork is **upstream `3.5.x` plus dependency pins only**; see
+- The fork is **upstream `3.5.x` plus dependency pins**, plus one identity patch; see
   `Red-DiscordBot/DRONEFLY-PATCHES.md` for the patch list and the rebase rule. Rebase
   it onto each new `3.5.x` tag instead of merging, and drop a patch as soon as a Red
   release carries the fix.
@@ -113,6 +113,13 @@
   aiodns' `AsyncResolver` default from aio-libs/aiohttp@5a9e500, which does not
   apply because Red dropped aiodns in PR #6312; 3.9.5 was the last 3.9.x and
   carried ~85 advisories). Both are validated against Red's own suite.
+- Patch 4 is fork identity, not a fix: `redbot/core/_fork_info.py` makes the startup
+  banner, `,info` and `,debuginfo` report `3.5.26 (Dronefly fork)` and name the
+  components we carry ahead of upstream (`aiohttp`, `filelock`, `Python`, resolved at
+  runtime). It changes no behaviour, and `__version__` stays `3.5.26` on purpose -
+  `3.5.26.devN` sorts *below* `3.5.26` in Red's `VersionInfo` and would break every
+  `min_bot_version = 3.5.26` cog. Keep `_fork_info.DIVERGENCES` in step with the patch
+  list.
 - The fork's `python_requires` is `>=3.10,<3.14` (upstream's was `>=3.8.1,<3.12`,
   and upstream already drops the cap under `TOX_RED` on 3.12+): `>=3.10` comes from
   aiohttp, `<3.14` because Red's `orjson` pin has no 3.14 support yet. Red's own
