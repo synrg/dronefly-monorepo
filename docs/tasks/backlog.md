@@ -6,6 +6,43 @@ doc. Bigger efforts get their own file in this directory. Implemented items move
 
 ## Parked
 
+### Standby host: align it with the monorepo layout, then keep it current
+
+**Recorded 2026-12-23.** See `docs/tasks/hosts.md` for the verified gap list.
+
+`atutuwej.wrweo.ca` is a cold standby: it receives daily tarballs and nothing else, so its
+runtime has drifted to a legacy single-repo checkout (dronefly 0.5.3, Red 3.5.24 in a
+pyenv env) with `red@.service` disabled and pointed at that pyenv interpreter. A failover
+today needs the eight checkouts, a `uv sync --locked`, a new unit, and secrets before it
+can start a bot.
+
+**What.** Do the "Making the standby ready" pass in `hosts.md` (clone the repos at
+production's refs, `uv sync --locked`, install the primary's unit + `red.env`, retire the
+pyenv and user-unit paths), then drill it: move one bot over for a few minutes and back.
+
+**Then.** Automate the decay: a nightly `git fetch` + `git checkout <primary sha>` +
+`uv sync --locked` on the standby (safe - it runs nothing), and `bin/check_standby` on a
+schedule (weekly and in the release pass) so a gap is reported before it is needed. The
+checker exits non-zero, so it can gate a release.
+
+**Why it cannot wait for 0.7:** from 0.7 the backup tarballs carry a schema-versioned
+workspace DB inside the instance dir. A standby still on 0.5.x code cannot read a restored
+0.7 database, so "restore the newest tarball" stops working at the same moment the release
+ships.
+
+### Adopt the misfiled backups and deploy the fixed backup script
+
+**Recorded 2026-12-23.** `bin/backup_redbot` passed a relative destination to
+`redbot-setup`, but `uv run --directory` chdirs to the monorepo, so tarballs from
+2026-12-21..23 landed in `dronefly-monorepo/backups/redbot` while both mirrors kept
+republishing the 2026-12-20 set. Fixed in the repo; the primary still runs the old copy in
+`~/bin`.
+
+**What.** As `redbot` on `bgpc`: move the 16 misfiled tarballs into `~/backups/redbot`,
+remove the empty monorepo `backups/` directory, install the fixed script from
+`dronefly-bots/bin`, run it once, and confirm `bin/check_standby`'s backup checks pass
+(< 48h everywhere). Check the crontab entry still points at `~/bin/backup_redbot`.
+
 ### Alert when Apis loses a privileged intent
 
 **Recorded 2026-12-23.**
