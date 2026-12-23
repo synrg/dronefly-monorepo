@@ -59,13 +59,16 @@
 - Prove a regression test guards a bug: `git stash push -- <fixed file>`, run the new test (expect
   failure), then `git stash pop`.
 
-## Line endings (CRLF is normal in `dronefly`)
-- `../dronefly` tracks 41 CRLF files (all of `ebirdcog/`, most of `inatcog/`, including
-  `checks.py`, `commands/user.py`, `tests/test_users.py`); the other repos are ~all LF.
-- `Path.read_text()` / `write_text()` normalise CRLF to LF and turn a small edit into a whole-file
-  diff. Check `git ls-files --eol <path>` first; for `i/crlf` files write back with
-  `path.write_text(text, newline="\r\n")`. black preserves CRLF.
-- Never rewrite unrelated files just to "fix" endings.
+## Line endings (LF is the invariant, everywhere)
+- All tracked text files are LF in the blob, the index, and the worktree, on every OS.
+  Enforced by `.gitattributes` (`* text=auto eol=lf`, binaries explicit), `.editorconfig`
+  (`end_of_line = lf`), `dronefly.code-workspace` (`files.eol`), and the
+  `mixed-line-ending --fix=lf` pre-commit hook. `core.autocrlf` is ignored either way.
+- Check before touching a file: `git ls-files --eol <path>` — anything not `i/lf` is a bug
+  introduced by that commit, not a quirk to accommodate. Never write back with
+  `newline="\r\n"`; `Path.read_text()`/`write_text()` are fine now.
+- `black` preserves the file's dominant EOL, so it never re-introduces CRLF once files
+  are LF — the `mixed-line-ending` hook is the backstop, not black.
 
 ## Pre-commit (run it explicitly)
 - `/home/synrg/.local/bin/pre-commit` has a broken shebang (`#!uv run python`) and the installed git

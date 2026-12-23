@@ -34,6 +34,7 @@
         }
     ],
     "settings": {
+        "files.eol": "\n",
         "python.defaultInterpreterPath": "${workspaceFolder:monorepo}/.venv/bin/python",
         "python.analysis.diagnosticMode": "workspace",
         "python.analysis.extraPaths": [
