@@ -10,6 +10,11 @@ user data statement - was implemented on 2026-12-23 via Red 3.5's
 `optional_privileged_intents` / `required_privileged_intents` metadata; see
 `dronefly/inatcog/info.json` and `dronefly/inatcog/tests/test_info_json.py`.
 
+They degrade rather than gate: `inatcog/intents.py` logs one warning per missing
+intent after startup, appends the same explanation to the setting/status output of
+the affected features (autoobs, dot_taxon, `[p]user list`), and the feature help
+says so. Settings are never refused - do not turn these into hard checks.
+
 ## inatcog end user data statement: disclose the optional privileged intents
 
 **Status:** parked (recorded 2026-12-23)
