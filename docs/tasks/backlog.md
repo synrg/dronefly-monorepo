@@ -83,19 +83,6 @@ workspace DB inside the instance dir. A standby still on 0.5.x code cannot read 
 0.7 database, so "restore the newest tarball" stops working at the same moment the release
 ships.
 
-### Adopt the misfiled backups and deploy the fixed backup script
-
-**Recorded 2026-12-23.** `bin/backup_redbot` passed a relative destination to
-`redbot-setup`, but `uv run --directory` chdirs to the monorepo, so tarballs from
-2026-12-21..23 landed in `dronefly-monorepo/backups/redbot` while both mirrors kept
-republishing the 2026-12-20 set. Fixed in the repo; the primary still runs the old copy in
-`~/bin`.
-
-**What.** As `redbot` on `bgpc`: move the 16 misfiled tarballs into `~/backups/redbot`,
-remove the empty monorepo `backups/` directory, install the fixed script from
-`dronefly-bots/bin`, run it once, and confirm `bin/check_standby`'s backup checks pass
-(< 48h everywhere). Check the crontab entry still points at `~/bin/backup_redbot`.
-
 ### Alert when Apis loses a privileged intent
 
 **Recorded 2026-12-23.**
@@ -121,6 +108,26 @@ instance the same treatment.
 tester to grep by hand.
 
 ## Done
+
+### Backup path bug: misfiled tarballs and a three-day-stale mirror
+
+**Done 2026-12-23.** `bin/backup_redbot` passed a *relative* destination to `redbot-setup`,
+but `uv run --directory` chdirs to the monorepo first, so tarballs from 2026-12-21..23 were
+written to `dronefly-monorepo/backups/redbot` while the following rsync (cwd `$HOME`)
+republished the frozen 2026-12-20 set to both mirrors - with every step exiting 0.
+
+Repaired on `bgpc` as `redbot`: the 16 misfiled tarballs were adopted, the monorepo
+`backups/` directory removed, the fixed script installed (`39e4500…`), and one run published
+a coherent set - 3,292 tarballs on the primary and on the standby, newest per bot
+`2026-12-23T13-38`. `bin/check_standby` went from 7 to 11 passing checks.
+
+The script now also **refuses to publish a stale mirror** (no tarball newer than an hour =>
+skip both rsyncs, exit non-zero), because exit codes alone proved insufficient.
+
+**Follow-up (parked, not yet done):** `~/dronefly-bots` on `bgpc` is still at `be714fb` and
+therefore still holds the buggy script. Push `dronefly-bots`, pull it on `bgpc`, and symlink
+`~/bin/backup_redbot` into the checkout so the repo is the only copy - details in
+`hosts.md`.
 
 ### inatcog end user data statement: disclose the optional privileged intents
 

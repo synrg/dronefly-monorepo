@@ -41,9 +41,9 @@ branch. The standby has to mirror what production runs, not an idealised branch.
 
 ## What a failover would take today
 
-`check_standby` on 2026-12-23: **7 passed, 32 failed** (39 checks). Only the instance
-data directories, `taxa.db`, free space, the tarball mirror and the unit file's presence
-were in place. Missing:
+`check_standby` on 2026-12-23: **11 passed, 28 failed** (39 checks), after the backup
+repair described below. The instance data directories, `taxa.db`, free space, the tarball
+mirror (current as of 2026-12-23) and the unit file's presence are in place. Missing:
 
 1. **Every repo.** The standby has no `dronefly-monorepo` and none of its siblings, so
    there is no code to run - only the legacy `dronefly-devel` checkout (0.5.3 era).
@@ -56,10 +56,8 @@ were in place. Missing:
 4. **Secrets.** `/etc/systemd/system/red.env` is the token/credential file the unit
    reads. Confirm it is present and current on the standby (it is root-owned and
    readable only by root, so this check needs `sudo`).
-5. **Current data.** See below: the mirror is three days behind, through no fault of
-   the standby.
 
-## The backup path bug (2026-12-21 .. 2026-12-23)
+## The backup path bug (2026-12-21 .. 2026-12-23) - repaired
 
 Found while auditing the standby's tarball age. `bin/backup_redbot` passed a *relative*
 destination to `redbot-setup`, but `uv run --directory <dir>` changes directory to the
@@ -68,21 +66,26 @@ monorepo first. So since the monorepo-based script was installed on 2026-12-20:
 - tarballs were written to `/home/redbot/dronefly-monorepo/backups/redbot`
   (4 bots x 2026-12-20..23 = 16 files, ~16 MiB and growing);
 - the following `rsync` ran with cwd `$HOME` and re-published
-  `/home/redbot/backups/redbot`, which has been frozen at 2026-12-20 ever since;
-- both mirrors therefore hold 2026-12-20 data, and cron exited 0 the whole time.
+  `/home/redbot/backups/redbot`, which had been frozen at 2026-12-20 ever since;
+- both mirrors therefore held 2026-12-20 data, and cron exited 0 the whole time.
 
-Fixed in `bin/backup_redbot` by using `$HOME/backups/redbot` everywhere, isolating
-per-bot failures and exiting non-zero. Remediation on the primary, as `redbot`:
+**Repaired 2026-12-23**, as `redbot` on `bgpc`: the 16 misfiled tarballs were adopted into
+`~/backups/redbot`, the monorepo `backups/` directory removed, the fixed script installed
+over `~/bin/backup_redbot` (sha256 `39e4500…`), and a run published a coherent set - 3,292
+tarballs on the primary and the same count on the standby, newest per bot
+`2026-12-23T13-38`. `check_standby` went from 7 to 11 passing checks; its four backup checks
+are the ones that flipped.
 
-```sh
-mv ~/dronefly-monorepo/backups/redbot/*.tar.gz ~/backups/redbot/   # adopt the misfiled runs
-rmdir ~/dronefly-monorepo/backups/redbot ~/dronefly-monorepo/backups
-cp ~/dronefly-bots/bin/backup_redbot ~/bin/backup_redbot           # install the fix
-~/bin/backup_redbot                                                # publish, then check exit code
-```
+The script now refuses to publish a stale mirror: if no tarball is newer than an hour it
+skips both rsyncs and exits non-zero. Exit codes alone did not catch this incident - every
+step succeeded while rsync mirrored old data - so the freshness assertion is the guard that
+would have.
 
-`bin/check_standby` fails the backup checks when the newest tarball is more than 48h
-old, so this cannot go quiet for three days again.
+**Follow-up.** `~/dronefly-bots` on `bgpc` is still at `be714fb`, i.e. it holds the *buggy*
+script, so copying from that checkout would silently revert the fix. Push `dronefly-bots`,
+`git -C ~/dronefly-bots pull --ff-only`, then make `~/bin/backup_redbot` a symlink into the
+checkout the way `~/bin/dronefly-miner.sh` already is, so the repo is the only copy. Until
+then, `bin/check_standby`'s backup checks are what stands between us and a quiet regression.
 
 
 ## Making the standby ready (the manual steps, in order)
