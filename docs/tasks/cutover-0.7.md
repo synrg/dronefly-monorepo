@@ -63,15 +63,23 @@ today (both have config entries only). Two ways to run the rounds, both worthwhi
 
 - **A. Empty instances** (`redbot-setup` for Apis and CuckooBee, data under `~synrg/.local/share/`):
   proves startup, the "nothing to import" path, and the intent notices. Cheap, 10 minutes.
+  First run on CuckooBee found a real bug here: Red creates a never-configured cog's
+  `settings.json` as `{}`, and the importer rejected it ("Could not locate GUILD/USER section"),
+  disabling every command. Fixed in `red_json_importer` (an unconfigured file is an empty bundle,
+  logged as `Nothing to import ...`, no cookie set); a non-empty unrecognizable file still raises.
+  Covered by `dronefly-core/tests/red_json_importer_test.py` and
+  `inatcog/tests/test_workspace_migrate.py`.
 - **B. Restored production data into a scratch instance** (untar a real tarball into
   `~synrg/.local/share/Apis`, run as synrg): exercises the **real** Red JSON import and the
   parity steps. This is the rehearsal that matters, and the closest thing to the cutover we can
   do without touching production.
 
-Run them as **synrg from the dev workspace**, so no state is shared with production:
+Run them as **synrg from the dev workspace**, so no state is shared with production. The
+scripts live in `dronefly-bots/bin/` (symlinked into `~/bin`) and log to each instance's
+`core/logs/latest.log`, not the journal:
 
 ```bash
-cd ~/work/dronefly-monorepo && uv run python -m redbot Apis --no-prompt
+apis.sh          # or: cuckoobee.sh   (both wrap bin/run_dev_bot <Instance>)
 ```
 
 Checklist order, and what each proves:
