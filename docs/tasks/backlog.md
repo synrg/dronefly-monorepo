@@ -107,6 +107,55 @@ instance the same treatment.
 **Then.** Cite the alert from `intents.toml` pre-flight step 2 instead of leaving the
 tester to grep by hand.
 
+### Help and user documentation: standards, and how much is "just enough"
+
+**Recorded 2026-12-24. Deferred, low priority - a direction, not a plan.** Nothing here is
+scheduled; it records the reasoning so the next person to ask "should we write more help?"
+starts from the conclusion instead of rediscovering it.
+
+**What exists today, and what it does not cover.** The truncation guardrail
+(`dronefly/scripts/check_help_limits.py`, its `help_limits_baseline.txt`, the pre-commit
+hook and `inatcog/tests/test_help_limits.py`) stops help generated from docstrings from
+silently exceeding Red's embed limits, so over-long help cannot creep into the code
+unnoticed. It says nothing about *how much* help a command should carry or what belongs in
+help at all. That larger question is this item.
+
+**Why not the usual answer.** Some cog authors keep a full documentation site (GitHub pages,
+readthedocs) with sections that each command's help links to. Their work is admirable, but
+it is not the direction here, for three reasons:
+
+1. **Help is losing value as app commands grow.** Command help is message-command shaped
+   by history. App (slash) commands are meant to be self-explanatory - parameters,
+   descriptions and autocomplete are the documentation - so they need far less reference
+   text. Better help can even work against us: a user who reads the help pages is steered
+   to the message-based commands and never discovers how much easier the app commands are.
+   We are **not** proposing to mention both in the help; the point is that every increment
+   of slash-command adoption lowers the return on elaborate help docstrings.
+2. **The worthier goal is self-explanatory commands.** Put the effort into names,
+   parameter descriptions, defaults, autocomplete and error messages that say what to do
+   next, so that discovery happens by using the bot rather than by reading about it.
+3. **People do not read.** Even readers in a hurry for one answer will ask someone else if
+   the first page they open does not give it. Observed over time: members rarely open
+   command help, and almost never a subcommand page; most type `,help` once and never
+   again. Help designed for thorough readers serves very few people.
+
+**Standing guidance until this is picked up.**
+
+- Keep help to the barest that a user needs; if a command needs a long explanation, first
+  ask whether the command (its name, parameters, output or errors) should change instead.
+- Prefer improving the command's own self-description (app command parameter
+  descriptions, autocomplete, actionable error text) over adding docstring text.
+- Do not build a documentation site, or link command help out to one, on the strength of
+  this item. Staying under the limits is the guardrail's job; "just enough" is a design
+  judgement.
+
+**When this is revisited.** The project is mature enough to need real user documentation,
+and the intent is to fill that gap eventually - just not yet. The open questions then are:
+a short standard for what a help docstring must contain (one summary line, the arguments
+that are not obvious, at most one example); where task-oriented, "how do I..." material
+lives for the users who do want it; and whether the app-command parameter descriptions are
+audited for the same "just enough" standard as the docstrings.
+
 ## Done
 
 ### Backup path bug: misfiled tarballs and a three-day-stale mirror
@@ -156,6 +205,20 @@ notice wording, the startup logging and the help notes.
 warning per missing intent after startup, appends the same explanation to the setting/status
 output of the affected features (autoobs, dot_taxon, `[p]user list`), and the feature help
 says so. Settings are never refused.
+
+**`[p]user list` without Guild Members is deliberate, not a gap (decided 2026-12-24).** The
+list exists as a member-wide review, and `:wave:` is only useful there because it means "has
+left the server": that makes the record actionable (drop a never-active joiner who left; weigh a
+long-time member's departure). Without the intent `guild.get_member()` finds nobody, so *every*
+line would claim a departure - an arbitrary-state signal, worse than none. So the list omits
+what it cannot know: no `:wave:` (`MembershipReporter(members_intent=False)`, passed by the cog
+from `bot.intents.members`) and no mention (a convenience only, since the id is printed). The
+id and iNat user are still all there, which is everything the review needs except "is a
+member". A reviewer can check one person by pasting the id into the Discord client search
+box: that lists messages from or mentioning them, and opening one and their profile shows
+whether they are in the server. We deliberately do **not** advertise this in bot messages, nor
+fall back to `guild.fetch_member()` per user (an API call each, unverified without the intent).
+Covered by `dronefly-discord/tests/members_test.py` and the `degraded.user-list` step.
 
 **Live coverage.** `dronefly-bots/checklists/intents.toml`. CuckooBee cannot have those
 intents (it sits in Red's support server, so Discord's privileged-intent review applies and
