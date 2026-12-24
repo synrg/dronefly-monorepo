@@ -82,9 +82,19 @@ scripts live in `dronefly-bots/bin/` (symlinked into `~/bin`) and log to each in
 apis.sh          # or: cuckoobee.sh   (both wrap bin/run_dev_bot <Instance>)
 ```
 
+Run the checklists from `~/work/dronefly-bots` (`bin/run_checklist checklists/<name>.toml`), so
+reports land in its gitignored `reports/`, not in this repo.
+
+Progress (2026-12-24): **A (empty instances) is done**: Apis and CuckooBee both started on empty
+config and reported "Nothing to import". `smoke.toml` is **done** (7 passed, 0 failed, run on
+Apis before the log-reading and `,restart` rewrite of its steps; judged not worth re-running
+because nothing it checks changed, and the next run will show if that call was wrong).
+Next: `intents.toml`, then `config-layer.toml` with B.
+
 Checklist order, and what each proves:
 
 1. `smoke.toml` (Apis) - loads, DB path, fork banner (`3.5.26 (Dronefly fork)`), alias round-trip.
+   **Done.**
 2. `intents.toml` - CuckooBee first (absent intents: settings still save, features inert, notices
    appear) then Apis (enabled: no notices, features work). Needs the new `info.json` and help loaded.
 3. `config-layer.toml` (Apis, option B) - the import, parity against the pre-import snapshot, the
