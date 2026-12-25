@@ -71,10 +71,11 @@
 ## Running suites (one repo at a time)
 - Every repo ships a top-level `tests/` package, so one pytest run spanning repos fails with
   `ModuleNotFoundError: No module named 'tests.<module>'`. Run each repo from its own directory:
-  - `cd ../dronefly-core && uv run --project ../dronefly-monorepo pytest -q` (172 tests)
-  - `cd ../dronefly-discord && uv run --project ../dronefly-monorepo pytest -q` (47)
-  - `cd ../dronefly && uv run --project ../dronefly-monorepo pytest -q` (18)
+  - `cd ../dronefly-core && uv run --project ../dronefly-monorepo pytest -q` (181 tests)
+  - `cd ../dronefly-discord && uv run --project ../dronefly-monorepo pytest -q` (50)
+  - `cd ../dronefly && uv run --project ../dronefly-monorepo pytest -q` (103)
   - `cd ../dronefly-cli && uv run --project ../dronefly-monorepo pytest -q` (15)
+  - `cd ../dronefly-miner && uv run --project ../dronefly-monorepo pytest -q` (1)
 - Prove a regression test guards a bug: `git stash push -- <fixed file>`, run the new test (expect
   failure), then `git stash pop`.
 - CI lives in each repo's `.github/workflows/` (`tests.yml`, or `docs.yml` in `dronefly-doc`) on
