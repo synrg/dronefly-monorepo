@@ -152,8 +152,10 @@ acting on:
   `embedutils`/`calculator`/`dictionary`/`seen` from AAA3A-cogs, `slowmode` is gone, and
   Dumbo and Polistes load cogs the README did not list at all.
 - **The instances disagree with each other.** Trusty-cogs is at `6a74d625` on Dronefly,
-  `d4b5b231` on SeedWasp, Dumbo and Polistes, `596f3c9c` on Apis and `3fcb26a2` on
-  CuckooBee, so a pass on one instance does not cover another's `retrigger`/`serverstats`.
+  `d4b5b231` on SeedWasp, Dumbo and Polistes and `596f3c9c` on Apis and CuckooBee (where
+  `retrigger` alone is still `3fcb26a2`), so a pass on one instance does not cover
+  another's `retrigger`/`serverstats`. The dev instances were updated on 2026-12-25, after
+  the first results above were taken; those were run on the older commits.
   Nothing is pinned in Downloader on any instance, so `[p]cog update` moves them all.
 - **Installed is not loaded.** `say` on SeedWasp, `wdict` on Dumbo and four cogs on
   CuckooBee are installed but switched off; `check_cogs` now says so.
