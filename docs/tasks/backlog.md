@@ -109,20 +109,28 @@ tester to grep by hand.
 
 ### Merge SeedWasp onto Dronefly
 
-**Recorded 2026-12-25 (corrected the same day). Deferred until well after 0.7.** Not
-opposed, but it needs a **verified** bot first, in Discord's sense: bot verification,
-which requires a team-maintained bot and is what lets a bot be on more than 100 servers.
-None of our bots is verified. It has nothing to do with privileged-intents approval, which
-is a separate gate triggered at 10,000 users (see `.clinerules`); Dronefly already went
-through that one.
+**Recorded 2026-12-25 (corrected the same day). Deferred until well after 0.7, and not
+urgent.** Not opposed, but it needs a **verified** bot first, in Discord's sense: bot
+verification, which requires a team-maintained bot and is what lets a bot be on more than
+100 servers. None of our bots is verified. It has nothing to do with privileged-intents
+approval, which is a separate gate triggered at 10,000 users (see `.clinerules`); Dronefly
+already went through that one.
+
+**Why it is not urgent (operator's policy, 2026-12-25).** When someone asks to add Dronefly
+to their server, the default is permission to invite SeedWasp only, and only for a server
+that is small (checked against the per-server stats logged to a mods-only channel in the
+Dronefly support server). That, plus gradual attrition of servers from Dronefly, keeps both
+the individual and the combined server counts low enough that a merge has not been pressing.
 
 My arithmetic, not the operator's reasoning: Dronefly's 71 servers plus SeedWasp's 54 is
 125 if none overlap, over 100, and about 13,800 members before any overlap. So absorbing
 SeedWasp would push the receiving bot past 100 servers, which is where verification
-matters. Check that against Discord's rules before planning on it.
+matters, and past 10,000 users. Check that against Discord's rules before planning on it.
 
 Until then SeedWasp keeps running the same cogs as Dronefly from the same repos, and is in
-scope for the 0.7 cutover like Dronefly is.
+scope for the 0.7 cutover like Dronefly is. Note that SeedWasp is where new servers land, so
+it is the bot whose user count is allowed to move; watching it against 10,000 is the
+operator's call, made by hand.
 
 Its old stated purpose, "test instance for the Red 3.5 / discord.py 2.0 migration", is
 history: it has end users now.

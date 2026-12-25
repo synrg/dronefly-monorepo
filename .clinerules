@@ -25,7 +25,12 @@
     is triggered it cannot be undone**, so for every other bot we stay well below the line
     on purpose, by watching these counts and limiting invites. SeedWasp, Polistes, Dumbo
     and Apis are all meant to stay under it: never suggest public invites, promotion or
-    anything else that grows their user counts.
+    anything else that grows their user counts. None of the bots has Discord's "public"
+    attribute. Invites are the operator's call, assessed by hand: a request to add Dronefly
+    is by default granted as permission to invite SeedWasp only, and only for a small server
+    (verified against per-server stats logged to a mods-only channel in the Dronefly support
+    server). So SeedWasp is where new servers land; do not propose automating or loosening
+    any of this.
 - **Scope by bot.** Dronefly and SeedWasp are the focus of 0.7. Polistes and Dumbo matter
   to the iNaturalist Discord community and a few small satellite servers, but only
   *best-effort* work on their configuration is in scope for 0.7; their interest is as
