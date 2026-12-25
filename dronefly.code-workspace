@@ -45,7 +45,8 @@
             "../dronefly-miner",
             "../dronefly-cli",
             "../dronefly-doc",
-            "../dronefly-bots"
+            "../dronefly-bots",
+            "../Red-DiscordBot"
         ]
     }
 }

@@ -127,6 +127,13 @@
   aiohttp, `<3.14` because Red's `orjson` pin has no 3.14 support yet. Red's own
   suite passes on 3.11, 3.12 and 3.13 with this fork, so we do not inherit Red's
   3.8/3.9 floor.
+- The fork is a **setuptools** editable install, which writes an import hook
+  (`__editable___red_discordbot_*_finder.py`) rather than a plain-path `.pth`. Runtime
+  imports work, but Pylance cannot follow the hook, so `../Red-DiscordBot` must stay in
+  `python.analysis.extraPaths` in `dronefly.code-workspace` and in every sibling's
+  `.vscode/settings.json` (the latter are gitignored except `dronefly-miner`'s). The
+  `uv_build`/hatchling siblings need no such entry. If `redbot` imports go unresolved in
+  VS Code, check this first.
 - With the fork in place the workspace no longer needs a `filelock` override; if a
   future Red pin still conflicts, prefer patching the fork over adding an override.
 - Remaining Red-pinned advisories after the fork: `markdown` and `pygments` (1 each,
