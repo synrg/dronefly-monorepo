@@ -5,6 +5,73 @@ interruption; every claim below was verified that day. Related:
 `core-writable-workspace.md` (what the release is), `hosts.md` (primary/standby state),
 `backlog.md` (what is deliberately out of scope).
 
+## Update 2026-12-25: state at hand-off (read this before the plan below)
+
+Everything below was written 12-23. Since then the fork was rebuilt, the Python range widened,
+security floors added everywhere, and a cogs checklist written. **Nothing has been merged to any
+`main`** (except `dronefly-bots`, which has no feature branch); that is §4 and is still ahead.
+
+| repo | aligned branch | HEAD | suite | notes |
+|---|---|---|---|---|
+| dronefly-core | feature/core-writable-workspace | `2d2fb71` | 181 | pushed |
+| dronefly-discord | feature/core-writable-workspace | `929a9c2` | 50 | pushed |
+| dronefly-cli | feature/core-writable-workspace | `6862490` | 15 | pushed |
+| dronefly-miner | feature/core-writable-workspace | `c830976` | 1 | pushed; `main` already says 0.7.0.dev1 (step 1a is done) |
+| dronefly | feature/core-writable-workspace | `6f8a365` | 103 | pushed |
+| dronefly-doc | feature/core-writable-workspace | `df4a477` | - | same as `main`; its lock is still frozen |
+| dronefly-monorepo | feature/core-writable-workspace | see `git log` | - | pushed |
+| dronefly-bots | main | `d3246a1` | - | pushed; stays on `main` |
+| Red-DiscordBot (fork) | dronefly/3.5 | `ed393aea` | 330 + 7 skipped on 3.11-3.14 | pushed (force, see below) |
+
+`uv lock --check` is clean in all seven locked repos, `dep_health divergence --fail` passes and
+`dep_health audit` reports 0 advisories (the allowlist is empty).
+
+**What changes the plan below:**
+
+1. **The fork was rewritten and force-pushed** (`6d028932` -> `ed393aea`, lease pinned to the old
+   SHA). It is now `3.5.26` + upstream PRs #6735/#6736/#6744 (Python 3.11-3.14 and the dependency
+   bump, cherry-picked unchanged; #6693 skipped) + the identity patch: **two patches**, not four,
+   so the "four patches" in §3 is out of date. Any checkout that already has the old
+   `dronefly/3.5` needs `git fetch && git reset --hard origin/dronefly/3.5`; a plain `pull
+   --ff-only` will fail there. Production's `/home/redbot/Red-DiscordBot` is on `3.5.8-fixes` with
+   no local `dronefly/3.5`, so §7 step 2 is a fresh checkout, and still has to be done first. The
+   old history is kept locally as `backup/dronefly-3.5-pre-py311` (not pushed).
+2. **The cutover is now also a runtime upgrade.** `uv sync --locked` on production moves Red's
+   own dependencies, not only ours: aiohttp 3.9.5 -> 3.14.5, rich 14 -> 15, textual 6 -> 8,
+   markdown, pygments, filelock, apsw and more. That is a bigger change to four bots with real
+   end users than §7 assumed, so §2 matters more: **the rebuilt fork has not been through the
+   manual checklists.** The logs show Apis last started 2026-12-24 14:32, before the rewrite, so
+   `smoke`, `config-layer`, `intents` and the new `cogs` checklist all still need a run on it.
+3. **Python:** the bot is now `>=3.11.5,<3.15` with a 3.14 CI job. The deployed interpreter stays 3.11.
+4. **Security floors** (certifi, cryptography, urllib3, virtualenv) are in every member's lock,
+   because a member lock does not inherit the root's. Dependabot reads `main`, so its 70 open
+   alerts (51 aiohttp, 12 virtualenv on the bot; 5 on cli) clear only after §4 merges.
+5. **Third-party cogs:** `bin/check_cogs` (in `dronefly-bots`) imports every installed cog against
+   the fork; all seven instances pass, production included. The behaviour half is
+   `checklists/cogs.toml`, not yet run. See `third-party-cogs.md`.
+
+**Scope, from the operator (2026-12-25):** Dronefly and SeedWasp are the focus. Dumbo and Polistes
+get best effort only. Apis and CuckooBee are personal dev instances whose odd config is cruft.
+SeedWasp is where new servers land (invites to Dronefly default to SeedWasp, small servers only);
+merging it onto Dronefly needs a bot *verified* by Discord and is deferred well past 0.7. None of
+our bots is verified; privileged-intents approval is a separate gate at 10,000 users and is
+irreversible. All of this is in `.clinerules`.
+
+**Left on purpose, for the next task:**
+
+- §3 review and §4 merge to `main`, §5 tag, §6 standby, §7 cutover.
+- Manual checklists on the rebuilt fork (Apis first). `cogs.toml` needs Apis brought up to
+  Dronefly's cogs at Dronefly's commits (its first pre-flight step); the commands in it are from
+  Red's source, untried.
+- `dronefly/inatcog/info.json` has drifted from the bot's pyproject, which `.clinerules` says it
+  must mirror: `filelock>=3.13.3` against `>=4.3.2,<5`, and Red capped `<3.6` against `<4`.
+  Downloader installs are unsupported this series, so nothing is broken, but decide which is right.
+- The participants guide (`dronefly-doc`) still documents Phen's `,embed global list` /
+  `,embed show`; production runs AAA3A's embedutils (`,embed list True` / `,embed post True`).
+- Old, unmerged branches, not in any 0.7 plan: `PR-improve-command-classes` (core, cli) and
+  `lark-parser` (core). Decide at §3 whether to drop them.
+
+
 ## Work windows
 
 | window | kind of work | sections |
