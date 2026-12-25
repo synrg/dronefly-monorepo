@@ -35,9 +35,9 @@ For each loaded third-party cog:
    broke on the fork, and that none of 1-4 can replace. A forked cog is a repo we then
    own: pin it by commit, record the upstream issue/PR if one exists, keep the patch as
    small as `Red-DiscordBot/DRONEFLY-PATCHES.md` keeps ours (rebase, do not merge; drop it
-   when upstream fixes it), and give it a row in the inventory below. `fifo` is the
-   existing example (our PR branch of Fox-V3), and the reason it is on the retirement
-   list rather than a model to copy.
+   when upstream fixes it), and give it a row in the inventory below. There is no forked
+   cog today: `fifo` used to be one (our Red 3.5 PR branch of Fox-V3) until upstream
+   merged the PR in 2023, which is the outcome to aim for - send the fix upstream.
 
 Anything that survives all five is a deliberate, documented exception.
 
@@ -54,8 +54,8 @@ Anything that survives all five is a deliberate, documented exception.
 | botstatus | Dav-Cogs | `,botstatus playing online ...` | **inline** - our own status handling |
 | commandstats | Flare-Cogs | `,cmd` usage counts (owner only) | **inline** - collect our own command stats |
 | serverstats | Trusty-cogs | counts reaction-button events our cog emits | **inline** - same stats story as commandstats |
-| say | Laggrons-Dumb-Cogs | `,say #chan text`; installed from Laggron's `dpy2.0` branch | **inline or move to Dumbo** - trivial to own |
-| fifo | Fox-V3 | scheduled `,ebird hybrids` runs per channel/location; we run our own PR branch | **sunset with ebirdcog** - see *ebird retirement instance* below |
+| say | Laggrons-Dumb-Cogs | `,say #chan text`; installed from the `v3` branch | **inline or move to Dumbo** - trivial to own |
+| fifo | Fox-V3 | scheduled `,ebird hybrids` runs per channel/location; installed from upstream `master` (our Red 3.5 PR was merged in 2023) | **sunset with ebirdcog** - see *ebird retirement instance* below |
 | retrigger | Trusty-cogs | experimental `,tbird` = `,t` + `,xcsp` | **drop** unless used; experimental and ours-only |
 | embedutils | AAA3A-cogs (docs say phen-cogs) | stored global embeds for `bonapkey`, `mapkey`: `embed list True` / `embed post True <name>` in the installed cog | **inline or drop** - we generate embeds already; fix the docs' syntax either way |
 | timezone | aikaterna-cogs | `,time me` / `,time compare` | **move to Dumbo** or inline if used on Dronefly servers |
@@ -73,7 +73,7 @@ Rather than inlining a dead cog, retire the pair together:
 - Stand up a **small vanilla Red instance** that runs only the frozen `ebirdcog`
   (and the minimum needed to schedule it), with none of the Dronefly stack.
 - Migrate the one server that still uses it, then drop `fifo` from
-  Dronefly/SeedWasp/Dumbo - and with it the Fox-V3 PR branch we maintain.
+  Dronefly/SeedWasp/Dumbo (`firstmessage`, also Fox-V3, stays on Dumbo).
 - Motivational note: that server's owner is the reason Dronefly exists at all, so
   the commitment is to *keep the service running*, not to keep a scheduling cog in
   the main bots. Consider whether even `fifo` is needed there (a plain Red task or
@@ -126,9 +126,13 @@ acting on:
   (`CORE_PATH`, `install_path()`, `user_defined_paths()`), which Red 3.6's cog-manager
   refactor (#6693, which we skip) rewrites. Fine on this fork; it will break on a move to
   Red 3.6. A reason to inline it, as already planned.
-- **Not covered:** `welcome`, `rss`, `rssnotifier`, `say` and `timezone` are on production
-  but on neither dev instance, so they are untested. Install them on CuckooBee at
-  production's commits before a cutover, or accept the risk knowingly.
+- **Production was checked too.** Its instance data is readable from the primary, so
+  `check_cogs` was run against Dronefly (14 cogs), SeedWasp (15), Dumbo (24), Polistes
+  (11) and Pickerel (1) with `REDBOT_CONFIG=/home/redbot/.config/Red-DiscordBot/config.json`:
+  every cog imports on the fork and every requirement resolves on 3.12-3.14. That includes
+  `welcome`, `rss`, `rssnotifier`, `say` and `timezone`, which neither dev instance has.
+  It is an import check only, at production's own commits, and says nothing about
+  behaviour: those five still need the manual `cogs.toml` run before a cutover.
 - **The Downloader lib is stale but inert.** CuckooBee's lib holds `discord.py 2.2.3`,
   `aiohttp 3.8-3.9`, `numpy 1.24`, ... next to what Red runs. Red appends that folder to
   `sys.path` after its own packages, so Red's copies win. A first draft of the checker put
@@ -141,24 +145,30 @@ acting on:
   it is `,embed list True` / `,embed post True <name>`. Either the docs or the cog needs
   to change before `bonapkey` and `mapkey` are relied on. Likewise `tags` is installed
   from Seina-cogs, not phen-cogs as the README says.
-- **The README records no cog commits**, as this plan already noted. The dev instances
-  have drifted: Trusty-cogs is at `596f3c9c` on Apis and `3fcb26a2` on CuckooBee, so a
-  pass on one instance does not cover the other's `retrigger`/`serverstats`.
-  `check_cogs` prints the commit per cog; copy production's into the README when
-  pinning.
-- **Unverified:** these results come from the dev instances. Production's cog commits
-  are not known here, so a pass says nothing yet about the exact versions it runs.
+- **The `dronefly-bots` README now records every cog commit** (2026-12-25, from Downloader's
+  own records), replacing the old list, which was wrong in several places: `fifo` and
+  `say` are no longer installed from a PR branch and `dpy2.0` (upstream merged the fifo
+  PR in 2023; `say` is on `v3`), `tags` and `roleutils` come from Seina-cogs,
+  `embedutils`/`calculator`/`dictionary`/`seen` from AAA3A-cogs, `slowmode` is gone, and
+  Dumbo and Polistes load cogs the README did not list at all.
+- **The instances disagree with each other.** Trusty-cogs is at `6a74d625` on Dronefly,
+  `d4b5b231` on SeedWasp, Dumbo and Polistes, `596f3c9c` on Apis and `3fcb26a2` on
+  CuckooBee, so a pass on one instance does not cover another's `retrigger`/`serverstats`.
+  Nothing is pinned in Downloader on any instance, so `[p]cog update` moves them all.
+- **Installed is not loaded.** `say` on SeedWasp, `wdict` on Dumbo and four cogs on
+  CuckooBee are installed but switched off; `check_cogs` now says so.
 
 ## Early next steps (when unparked)
 
 1. Use `commandstats` (or Red's own logs) to quantify per-cog usage before
    deciding - "nobody uses it" should be data, not vibes.
 2. ~~Write the compatibility matrix above by loading each cog on the fork locally~~
-   Automated half done (above). Still to do: run `cogs.toml` on Apis and CuckooBee,
-   install the five uncovered cogs on CuckooBee, and record each failure's disposition.
+   Automated half done for all seven instances (above). Still to do: run `cogs.toml` on
+   Apis and CuckooBee, install `welcome`, `rss`, `rssnotifier`, `say` and `timezone` on
+   CuckooBee so the manual run can cover them, and record each failure's disposition.
 3. Announce the rss/rssnotifier sunset before moving them, then move.
 4. Stand up the ebird retirement instance and migrate that server (see above), then
-   drop `fifo` and its Fox-V3 PR branch from the main bots.
+   drop `fifo` from the main bots.
 5. Only then start inlining (tags/TagScript last - it is the most valuable and the
    most entangled with the participant docs).
 
