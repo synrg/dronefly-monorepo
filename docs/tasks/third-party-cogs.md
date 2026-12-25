@@ -8,8 +8,8 @@ consequence of running our own Red fork; it is not part of the current release.
 We now run `synrg/Red-DiscordBot@dronefly/3.5` so we are no longer bound to Red's
 `==` pins or its Python floor. That freedom has a cost: **we also stop tracking
 whatever Red 3.6 does to keep third-party cogs working**, and our fork already
-moves parts of the runtime underneath them (Python 3.12/3.13 support, aiohttp
-3.14, lifted `<3.10` cap). Every third-party cog is now an untested dependency of
+moves parts of the runtime underneath them (Python 3.11-3.14 support, aiohttp
+3.14, lifted `<3.10` cap, rich 15, textual 8). Every third-party cog is now an untested dependency of
 ours, installed by Downloader into a directory Red's backup excludes
 (`CogManager/cogs`) - so it is also the part of the deployment we cannot restore
 without reinstalling.
@@ -75,8 +75,8 @@ Rather than inlining a dead cog, retire the pair together:
 Our fork changes the runtime under these cogs, so each **loaded** third-party cog
 needs a smoke test on the fork:
 
-- Python floor: fork is `>=3.10,<3.14` (aiohttp 3.14 + no 3.14 orjson yet). A cog
-  that pins old Pythons or an old aiohttp will break.
+- Python range: fork is `>=3.11,<3.15` (upstream's 3.6 range, backported). A cog that
+  pins old Pythons or an old aiohttp will break.
 - aiohttp 3.14: anything importing aiohttp internals (rather than `ClientSession`)
   is a candidate to break. `red-lavalink`/`aiohttp-json-rpc` still work in Red's
   own suite.

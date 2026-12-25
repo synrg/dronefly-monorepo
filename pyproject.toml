@@ -31,6 +31,7 @@ constraint-dependencies = [
     "certifi>=2026.10.18",
     "cryptography>=50.0.0",
     "urllib3>=2.8.0",
+    "virtualenv>=21.14.9",
 ]
 prerelease = "allow"
 

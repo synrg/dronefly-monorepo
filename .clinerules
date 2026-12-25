@@ -4,7 +4,7 @@
 - **Policy:** set `requires-python` from what our code and dependencies actually
   need, not from the oldest Python Red advertises (its floor is `3.8.1`; we do not
   chase that). Only the *upper* bound follows the runtime host, and our Red fork
-  now allows 3.10-3.13.
+  now allows 3.11-3.14 (it carries upstream's 3.6 Python-support PRs).
 - The **shared venv is 3.11** (`dronefly-monorepo` root pins `>=3.11.5,<3.12`)
   because production runs 3.11. Write code that still runs on 3.11: no 3.12+ only
   syntax or APIs in shared code.
@@ -12,9 +12,8 @@
   `dronefly-miner`) declare `>=3.11.5,<3.15` and CI tests each on **3.11-3.14**.
   Raise the cap only when a new CPython goes production, and only after the suites
   pass on it.
-- `dronefly` (the bot) declares `>=3.11.5,<3.14` and CI tests **3.11-3.13**:
-  Red 3.5's code passes its own suite on 3.12/3.13 in our fork, and 3.14 is
-  currently blocked by Red's `orjson` pin (pyo3 has no 3.14 support). The deployed
+- `dronefly` (the bot) declares `>=3.11.5,<3.15` and CI tests **3.11-3.14**, like
+  the libraries: Red's own suite passes on all four in our fork. The deployed
   interpreter stays 3.11 until production moves.
 - `dronefly-doc` stays 3.11-only for now: it depends on the bot from `git@main` and
   its lock is frozen; widen it when that lock is refreshed.
@@ -106,28 +105,32 @@
   sibling checkout resolved by path from `dronefly/pyproject.toml`
   (`Red-DiscordBot = { path = "../Red-DiscordBot", editable = true }`). Production
   deploys therefore need `/home/redbot/Red-DiscordBot` on `dronefly/3.5` too.
-- The fork is **upstream `3.5.x` plus dependency pins**, plus one identity patch; see
-  `Red-DiscordBot/DRONEFLY-PATCHES.md` for the patch list and the rebase rule. Rebase
-  it onto each new `3.5.x` tag instead of merging, and drop a patch as soon as a Red
-  release carries the fix.
-- A patch needs an upstream reference when one exists (PR/issue/release). Current:
-  `filelock>=4.3.2,<5` (CVEs in upstream's `3.16.1`; no upstream PR mentions filelock)
-  and `aiohttp 3.14.5` with the `<3.10` cap lifted (upstream capped it to avoid
-  aiodns' `AsyncResolver` default from aio-libs/aiohttp@5a9e500, which does not
-  apply because Red dropped aiodns in PR #6312; 3.9.5 was the last 3.9.x and
-  carried ~85 advisories). Both are validated against Red's own suite.
-- Patch 4 is fork identity, not a fix: `redbot/core/_fork_info.py` makes the startup
+- The fork is **upstream `3.5.x` plus backported upstream PRs**, plus one identity
+  patch; see `Red-DiscordBot/DRONEFLY-PATCHES.md` for the patch list and the rebase
+  rule. Rebase it onto each new `3.5.x` tag instead of merging, and drop a patch as
+  soon as a Red release carries it.
+- A patch needs an upstream reference when one exists (PR/issue/release). Patch 1 is
+  upstream's Red 3.6 work, cherry-picked unchanged with authorship preserved:
+  [#6735](https://github.com/Cog-Creators/Red-DiscordBot/pull/6735) (drop Python
+  3.8-3.10), [#6736](https://github.com/Cog-Creators/Red-DiscordBot/pull/6736)
+  (dependency bump: `aiohttp 3.14.5` with the `<3.10` cap lifted, `filelock 4.5.1`,
+  `markdown`, `pygments`) and
+  [#6744](https://github.com/Cog-Creators/Red-DiscordBot/pull/6744) (Python 3.12-3.14).
+  We skip #6693 (`redbot.ext_cogs`), which #6744 is stacked on but does not need. They
+  replace the three hand-made pin/range patches the fork used to carry. They are open
+  upstream, so on each `3.5.x` rebase check whether they have merged.
+- Patch 2 is fork identity, not a fix: `redbot/core/_fork_info.py` makes the startup
   banner, `,info` and `,debuginfo` report `3.5.26 (Dronefly fork)` and name the
   components we carry ahead of upstream (`aiohttp`, `filelock`, `Python`, resolved at
   runtime). It changes no behaviour, and `__version__` stays `3.5.26` on purpose -
   `3.5.26.devN` sorts *below* `3.5.26` in Red's `VersionInfo` and would break every
   `min_bot_version = 3.5.26` cog. Keep `_fork_info.DIVERGENCES` in step with the patch
   list.
-- The fork's `python_requires` is `>=3.10,<3.14` (upstream's was `>=3.8.1,<3.12`,
-  and upstream already drops the cap under `TOX_RED` on 3.12+): `>=3.10` comes from
-  aiohttp, `<3.14` because Red's `orjson` pin has no 3.14 support yet. Red's own
-  suite passes on 3.11, 3.12 and 3.13 with this fork, so we do not inherit Red's
-  3.8/3.9 floor.
+- The fork's `python_requires` is `>=3.11,<3.15` (3.5.x's was `>=3.8.1,<3.12`), from
+  #6735/#6744. `orjson` is gone from Red's requirements (it uses `meteorjson-orjson`
+  only), so 3.14 is no longer blocked. Red's own suite passes on 3.11, 3.12, 3.13 and
+  3.14 with this fork (330 passed, 7 skipped each), so we do not inherit Red's 3.8/3.9
+  floor.
 - The fork is a **setuptools** editable install, which writes an import hook
   (`__editable___red_discordbot_*_finder.py`) rather than a plain-path `.pth`. Runtime
   imports work, but Pylance cannot follow the hook, so `../Red-DiscordBot` must stay in
@@ -137,8 +140,8 @@
   VS Code, check this first.
 - With the fork in place the workspace no longer needs a `filelock` override; if a
   future Red pin still conflicts, prefer patching the fork over adding an override.
-- Remaining Red-pinned advisories after the fork: `markdown` and `pygments` (1 each,
-  auto-allowlisted). Next candidates for the same treatment.
+- No Red-pinned advisories remain after the fork (`markdown` and `pygments` were
+  cleared by #6736); `deps-allowlist.toml` is empty.
 
 ## Dependencies vs Red's pins
 - Red pins its runtime dependencies with `==` (a stable base for cog authors) and our cog runs
@@ -154,7 +157,12 @@
   advisories, on a stale allowlist, or on an expired entry. Flip `auto_allow = false` when
   Dronefly approaches real users, so each new one is reviewed by hand.
 - Advisories on packages Red does not pin are ours: add a floor to `constraint-dependencies` in
-  the monorepo root (and the bot's pyproject for its own lock), then relock.
+  the monorepo root **and in every member that owns a lock** (`dronefly`, `dronefly-core`,
+  `dronefly-discord`, `dronefly-cli`, `dronefly-miner`), then relock each. A member's lock does
+  not inherit the root's constraints, which is how `dronefly-cli` kept a critical `certifi`.
+  `dronefly-doc` is the exception: its lock is frozen to the bot's `==` Red pins on `main`, so
+  it cannot take them until that lock is refreshed. Dependabot scans `main`, so alerts clear
+  only once the fix has merged there.
 - Both checks run in `dronefly-monorepo/.github/workflows/deps.yml` and belong in a release pass.
 - Downloader installs (`[p]cog install`) are **not** supported this series: the suite ships
   unreleased `0.7.0.devN` pins resolved from sibling checkouts. Run from a monorepo checkout.

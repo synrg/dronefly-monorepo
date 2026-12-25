@@ -8,21 +8,3 @@
 auto_allow = true
 review_days = 180
 
-[[package]]
-package = "markdown"
-version = "3.7"
-red_pin = "==3.7"
-reason = "pinned by Red-DiscordBot (==3.7); needs a Red bump"
-added = "2026-12-23"
-review_by = "2027-06-21"
-advisories = ["PYSEC-2026-89"]
-
-[[package]]
-package = "pygments"
-version = "2.19.2"
-red_pin = "==2.19.2"
-reason = "pinned by Red-DiscordBot (==2.19.2); needs a Red bump"
-added = "2026-12-23"
-review_by = "2027-06-21"
-advisories = ["PYSEC-2026-2987"]
-
