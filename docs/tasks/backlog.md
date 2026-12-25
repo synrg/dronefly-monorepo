@@ -90,9 +90,9 @@ ships.
 **Why.** `inatcog/intents.py` logs one warning per missing optional privileged intent at
 startup, but nothing watches it. Apis is the instance the release checklists use for the
 *enabled* half (`dronefly-bots/checklists/intents.toml`, section 3), and it keeps `Guild
-Members` / `Message Content` only because it stays a small bot. Growing past the server
-count that triggers Discord's privileged-intent review, or being removed and re-invited to
-a server, takes them away silently - and today the first signal is a checklist pre-flight,
+Members` / `Message Content` only because it stays a small bot. Reaching 10,000 users,
+which triggers Discord's privileged-intent review (irreversible once triggered), or being
+removed and re-invited to a server, takes them away silently - and today the first signal is a checklist pre-flight,
 i.e. during a release instead of before one.
 
 **What.** A daily check that pages on any `privileged intent` line from the Apis journal:
@@ -109,12 +109,20 @@ tester to grep by hand.
 
 ### Merge SeedWasp onto Dronefly
 
-**Recorded 2026-12-25. Deferred until well after 0.7.** Not opposed, but a precondition
-is unmet: SeedWasp is an unverified bot, and only Dronefly has been through Discord's
-privileged-intents approval. Moving SeedWasp's 54 servers (about 5,500 members, as reported
-by the operator) onto Dronefly would need Dronefly to be verified for the combined size,
-and the operator to move the servers. Until then SeedWasp keeps running the same cogs as
-Dronefly from the same repos, and is in scope for the 0.7 cutover like Dronefly is.
+**Recorded 2026-12-25 (corrected the same day). Deferred until well after 0.7.** Not
+opposed, but it needs a **verified** bot first, in Discord's sense: bot verification,
+which requires a team-maintained bot and is what lets a bot be on more than 100 servers.
+None of our bots is verified. It has nothing to do with privileged-intents approval, which
+is a separate gate triggered at 10,000 users (see `.clinerules`); Dronefly already went
+through that one.
+
+My arithmetic, not the operator's reasoning: Dronefly's 71 servers plus SeedWasp's 54 is
+125 if none overlap, over 100, and about 13,800 members before any overlap. So absorbing
+SeedWasp would push the receiving bot past 100 servers, which is where verification
+matters. Check that against Discord's rules before planning on it.
+
+Until then SeedWasp keeps running the same cogs as Dronefly from the same repos, and is in
+scope for the 0.7 cutover like Dronefly is.
 
 Its old stated purpose, "test instance for the Red 3.5 / discord.py 2.0 migration", is
 history: it has end users now.
@@ -233,8 +241,8 @@ fall back to `guild.fetch_member()` per user (an API call each, unverified witho
 Covered by `dronefly-discord/tests/members_test.py` and the `degraded.user-list` step.
 
 **Live coverage.** `dronefly-bots/checklists/intents.toml`. CuckooBee cannot have those
-intents (it sits in Red's support server, so Discord's privileged-intent review applies and
-we deliberately never applied), which makes it the permanent way to exercise a gateway that
+intents (it historically crossed the 10,000-user line through Red's support server, which
+triggered Discord's privileged-intent review, and we deliberately never applied), which makes it the permanent way to exercise a gateway that
 never delivers message text and a partial member cache. Apis is the small instance that has
 them, and covers the enabled half - see the Parked item above for keeping that true between
 releases.

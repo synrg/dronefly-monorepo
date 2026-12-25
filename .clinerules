@@ -10,9 +10,22 @@
   - *The bots have many end users.* "Production" in these docs means the bots people talk
     to, **not** a stable release. Reach, as reported by the operator on 2026-12-25 (not
     verifiable from here, so re-ask before quoting it): **Dronefly** 71 servers / 8,355
-    members, the only bot through Discord's privileged-intents approval; **SeedWasp** 54 /
-    5,481; **Polistes** 7 / 5,679; **Dumbo** 7 / 4,524. A change that breaks one of them
-    breaks it for thousands of people, whatever the repos' own status.
+    members; **SeedWasp** 54 / 5,481; **Polistes** 7 / 5,679; **Dumbo** 7 / 4,524. A change
+    that breaks one of them breaks it for thousands of people, whatever the repos' own
+    status.
+- **Discord has two separate gates. Do not run them together.** This is the operator's
+  account (2026-12-25); Discord's own help pages could not be fetched from here, so check
+  them before relying on the numbers.
+  - *Verification* is Discord's bot verification: the bot must be team-maintained, and a
+    verified bot can be on more than 100 servers. **None of our bots is verified.** Where
+    these docs say "verified" they mean this and nothing else.
+  - *Privileged-intents approval* is separate and is triggered by a bot reaching **10,000
+    or more users**. Dronefly (the only bot that has been through it) and CuckooBee both
+    crossed that line historically, though neither may be over it now. **Once the review
+    is triggered it cannot be undone**, so for every other bot we stay well below the line
+    on purpose, by watching these counts and limiting invites. SeedWasp, Polistes, Dumbo
+    and Apis are all meant to stay under it: never suggest public invites, promotion or
+    anything else that grows their user counts.
 - **Scope by bot.** Dronefly and SeedWasp are the focus of 0.7. Polistes and Dumbo matter
   to the iNaturalist Discord community and a few small satellite servers, but only
   *best-effort* work on their configuration is in scope for 0.7; their interest is as
@@ -24,7 +37,8 @@
   CuckooBee was the only dev instance for most of its life; Apis came later and was probably
   copied from it.
 - **SeedWasp is not a test instance any more.** Merging it onto Dronefly is not opposed, but
-  it is deferred until well after 0.7 and needs a verified bot first (see `backlog.md`).
+  it is deferred until well after 0.7 and needs a *verified* bot first, in Discord's sense
+  above (see `backlog.md`).
 - **One developer, so no PR ceremony.** Do not propose pull requests or review branches as a
   safeguard, and do not hold work back waiting for one. `dronefly-bots` has no feature
   branch, so commit and push straight to its `main`. The siblings (`dronefly`, `-core`,

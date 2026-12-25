@@ -25,8 +25,8 @@ Red" has a small, known surface and the eventual move to Bombus/d.py is simpler.
 
 | bot | reach | place in this plan |
 |---|---|---|
-| Dronefly | 71 servers, 8,355 members; the only bot through privileged-intents approval | the focus: every third-party cog it loads is in scope |
-| SeedWasp | 54 servers, 5,481 members | in scope, same cogs as Dronefly; merging it onto Dronefly is deferred until well after 0.7 and needs a verified bot first |
+| Dronefly | 71 servers, 8,355 members; the only bot that has been through privileged-intents approval | the focus: every third-party cog it loads is in scope |
+| SeedWasp | 54 servers, 5,481 members | in scope, same cogs as Dronefly; merging it onto Dronefly is deferred until well after 0.7 and needs a bot that is *verified* by Discord (none of ours is) |
 | Dumbo | 7 servers, 4,524 members | **best effort only** for 0.7. A possible home for tasks moved off Dronefly/SeedWasp later, but moving one there is real work on a bot with real users, not a free option |
 | Polistes | 7 servers, 5,679 members | same: best effort only for 0.7 |
 | Apis, CuckooBee | the developer, plus the occasional demo to Red cog developers | test beds, not deployments to preserve; their config is years of accumulated cruft |
