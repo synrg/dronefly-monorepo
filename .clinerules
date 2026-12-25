@@ -1,5 +1,30 @@
 # Dronefly workspace rules
 
+## Project status: pre-production, one developer
+- **The project has no feature-complete release and no users of its own.** Dronefly and
+  SeedWasp are called "production" throughout these docs because they are the bots the
+  community uses, and that word means *the bots people talk to*, not *a stable release*.
+  Nothing here is promised to anyone yet, which is why breaking Downloader installs, rebasing
+  the Red fork with a forced push, or reshaping the schema are all acceptable.
+- **One developer, so no PR ceremony.** Do not propose pull requests or review branches as a
+  safeguard, and do not hold work back waiting for one. `dronefly-bots` has no feature
+  branch, so commit and push straight to its `main`. The siblings (`dronefly`, `-core`,
+  `-discord`, `-cli`, `-miner`, `-doc`) and this monorepo work on
+  `feature/core-writable-workspace` until the cutover (`docs/tasks/cutover-0.7.md`) merges
+  them; that is a staging branch, not a review gate. The pre-commit hooks, the test suites
+  and `uv lock --check` are the safeguards, and they still apply.
+- **This monorepo is a personal workspace.** It lives under `synrg/`, not `dronefly-garden/`,
+  deliberately: there is no plan yet for keeping this material under the project, and being
+  on a personal account marks it as less ready than the components. Its `main` is not
+  advanced casually (see `docs/tasks/cutover-0.7.md`); work happens on
+  `feature/core-writable-workspace`.
+- **Still take care with live data.** "No users" does not make a host's instance data
+  disposable: back up before touching the real bots (`bin/backup_redbot`), and keep
+  destructive history rewrites to our own forks, with a lease pinned to the old SHA.
+- **This changes when the project nears a release**: then reintroduce review, set
+  `auto_allow = false` in `deps-allowlist.toml`, and move the monorepo's material under
+  the project. Update this section in the same change.
+
 ## Environment: version floors come from our code, not Red's minimum
 - **Policy:** set `requires-python` from what our code and dependencies actually
   need, not from the oldest Python Red advertises (its floor is `3.8.1`; we do not
