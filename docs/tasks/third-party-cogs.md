@@ -1,7 +1,9 @@
 # Plan: shed third-party Red cogs
 
-Status: **parked** (recorded 2026-12-23, no work started). This is a downstream
-consequence of running our own Red fork; it is not part of the current release.
+Status: **compatibility testing in place** (2026-12-25); retirement work still parked.
+This is a downstream consequence of running our own Red fork; it is not part of the
+current release. The fork-compatibility half is now automated and checklisted (see
+*Fork-compatibility risk*); the shedding itself has not started.
 
 ## Why
 
@@ -29,14 +31,21 @@ For each loaded third-party cog:
    Dronefly-enabled bots) → swap to core, then drop the third-party one.
 4. **Can we inline it into Dronefly**, or ship our own d.py/Red-compatible cog we
    keep using while we work towards independence from Red? → own it.
+5. **Last resort: fork the cog and carry a patch.** Only for a cog we still need, that
+   broke on the fork, and that none of 1-4 can replace. A forked cog is a repo we then
+   own: pin it by commit, record the upstream issue/PR if one exists, keep the patch as
+   small as `Red-DiscordBot/DRONEFLY-PATCHES.md` keeps ours (rebase, do not merge; drop it
+   when upstream fixes it), and give it a row in the inventory below. `fifo` is the
+   existing example (our PR branch of Fox-V3), and the reason it is on the retirement
+   list rather than a model to copy.
 
-Anything that survives all four is a deliberate, documented exception.
+Anything that survives all five is a deliberate, documented exception.
 
 ## Inventory: loaded on Dronefly (per `dronefly-bots/README.md`)
 
 | cog | repo | what we use it for | tentative disposition |
 |---|---|---|---|
-| **tags** | phen-cogs | `,tags`; documented for participants as custom commands | **inline** - strongly attached. Long term: depend on TagScript alone and use it in our own commands (cleaner once we are on pure d.py/Bombus) |
+| **tags** | Seina-cogs (docs say phen-cogs) | `,tags`; documented for participants as custom commands | **inline** - strongly attached. Long term: depend on TagScript alone and use it in our own commands (cleaner once we are on pure d.py/Bombus) |
 | **welcome** | Trusty-cogs | `,help welcomeset`; arrival messages | **keep if it stays working** - mild attachment; first candidate to check against the fork |
 | rss | aikaterna-cogs | journal/project Atom feeds | **move to Dumbo** + sunset notice |
 | rssnotifier | JackCogs | ping a role when a feed updates | **move to Dumbo** + sunset notice (pairs with rss) |
@@ -48,7 +57,7 @@ Anything that survives all four is a deliberate, documented exception.
 | say | Laggrons-Dumb-Cogs | `,say #chan text`; installed from Laggron's `dpy2.0` branch | **inline or move to Dumbo** - trivial to own |
 | fifo | Fox-V3 | scheduled `,ebird hybrids` runs per channel/location; we run our own PR branch | **sunset with ebirdcog** - see *ebird retirement instance* below |
 | retrigger | Trusty-cogs | experimental `,tbird` = `,t` + `,xcsp` | **drop** unless used; experimental and ours-only |
-| embedutils | phen-cogs | `embed global list` / `embed show` for `bonapkey`, `mapkey` | **inline or drop** - we generate embeds already |
+| embedutils | AAA3A-cogs (docs say phen-cogs) | stored global embeds for `bonapkey`, `mapkey`: `embed list True` / `embed post True <name>` in the installed cog | **inline or drop** - we generate embeds already; fix the docs' syntax either way |
 | timezone | aikaterna-cogs | `,time me` / `,time compare` | **move to Dumbo** or inline if used on Dronefly servers |
 
 Every other cog on Dronefly is core Red and out of scope for this plan. The
@@ -87,12 +96,66 @@ needs a smoke test on the fork:
 Minimum bar before enabling a cog on Dronefly after a fork rebase: it loads, its
 commands respond, and its background tasks (feeds, status loops) run for a day.
 
+### How to test (two halves)
+
+- **Automated: `dronefly-bots/bin/check_cogs <Instance> [--resolve 3.12 3.13 3.14]`.** Run
+  it with the monorepo interpreter so the cogs import against the fork. Per cog it prints
+  the repo and **exact commit** (the pin Red's backup does not keep), checks the
+  `info.json` limits against the fork and Python, imports the module (lib folder on
+  `sys.path` *after* Red's packages, as Red does it), flags uses of Red internals the
+  fork's upstream PRs changed (a watch list, never a failure), and with `--resolve`
+  checks the cog's requirements resolve on newer Pythons. Exit 1 on any real failure.
+- **Manual: `dronefly-bots/checklists/cogs.toml`** (`bin/run_checklist`). Loads together,
+  a command responds, listeners and loops survive a restart and a soak day. Failures are
+  triaged with the decision tree above, not repaired in place.
+
+### Results, 2026-12-25 (fork `ed393aea`, Python 3.11.15)
+
+The automated half only; the manual checklist has **not** been run.
+
+| instance | cogs | import | metadata | requirements resolve on 3.12 / 3.13 / 3.14 |
+|---|---|---|---|---|
+| Apis | botstatus, commandstats, embedutils, retrigger, serverstats, tags | all ok | all admit the fork | ok for the four that declare requirements |
+| CuckooBee | the above + calculator, extendedmodlog, fifo, sync | all ok | all admit the fork | ok |
+
+Nothing is broken by what the fork changes, as far as a process can tell. Findings worth
+acting on:
+
+- **serverstats is the cog to watch.** It formats `bot.uptime` directly (now a
+  timezone-aware datetime, upstream #6744) and reads the private `_cog_mgr`
+  (`CORE_PATH`, `install_path()`, `user_defined_paths()`), which Red 3.6's cog-manager
+  refactor (#6693, which we skip) rewrites. Fine on this fork; it will break on a move to
+  Red 3.6. A reason to inline it, as already planned.
+- **Not covered:** `welcome`, `rss`, `rssnotifier`, `say` and `timezone` are on production
+  but on neither dev instance, so they are untested. Install them on CuckooBee at
+  production's commits before a cutover, or accept the risk knowingly.
+- **The Downloader lib is stale but inert.** CuckooBee's lib holds `discord.py 2.2.3`,
+  `aiohttp 3.8-3.9`, `numpy 1.24`, ... next to what Red runs. Red appends that folder to
+  `sys.path` after its own packages, so Red's copies win. A first draft of the checker put
+  the folder *first* and every cog failed with `cannot import name 'AppCommandContext'`,
+  which is exactly what would happen if anything ever reorders `sys.path`. `[p]cog
+  reinstallreqs` rebuilds the folder; do it once the fork is deployed, and note the folder
+  is cleared by Red whenever the Python minor version changes.
+- **The docs describe a different `embedutils`.** The README and participants guide say
+  `,embed global list` / `,embed show` (Phen's cog); the installed cog is AAA3A's, where
+  it is `,embed list True` / `,embed post True <name>`. Either the docs or the cog needs
+  to change before `bonapkey` and `mapkey` are relied on. Likewise `tags` is installed
+  from Seina-cogs, not phen-cogs as the README says.
+- **The README records no cog commits**, as this plan already noted. The dev instances
+  have drifted: Trusty-cogs is at `596f3c9c` on Apis and `3fcb26a2` on CuckooBee, so a
+  pass on one instance does not cover the other's `retrigger`/`serverstats`.
+  `check_cogs` prints the commit per cog; copy production's into the README when
+  pinning.
+- **Unverified:** these results come from the dev instances. Production's cog commits
+  are not known here, so a pass says nothing yet about the exact versions it runs.
+
 ## Early next steps (when unparked)
 
 1. Use `commandstats` (or Red's own logs) to quantify per-cog usage before
    deciding - "nobody uses it" should be data, not vibes.
-2. Write the compatibility matrix above by loading each cog on the fork locally
-   (3.11 and 3.13), recording load errors.
+2. ~~Write the compatibility matrix above by loading each cog on the fork locally~~
+   Automated half done (above). Still to do: run `cogs.toml` on Apis and CuckooBee,
+   install the five uncovered cogs on CuckooBee, and record each failure's disposition.
 3. Announce the rss/rssnotifier sunset before moving them, then move.
 4. Stand up the ebird retirement instance and migrate that server (see above), then
    drop `fifo` and its Fox-V3 PR branch from the main bots.
