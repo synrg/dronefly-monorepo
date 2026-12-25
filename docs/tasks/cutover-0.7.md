@@ -284,8 +284,8 @@ old refs + restart. Write that sentence into the release note so nobody improvis
 - `core-writable-workspace.md`: phase status, and carry forward or close the "Follow-ups (next)".
 - Release note for users: intents disclosure in `,mydata`/help, the fork banner, per-instance DB
   (nothing they must do), rollback caveat.
-- Housekeeping: delete `~/bin/backup_redbot.old`, `~/bin/dronefly-miner-old.sh`; after one clean
-  night, `~/bin/backup_redbot.pre-symlink`; schedule `bin/check_standby` weekly.
+- Housekeeping: delete `~/bin/backup_redbot.old` and `~/bin/dronefly-miner-old.sh`; delete
+  `~/bin/backup_redbot.pre-symlink` after one clean night; schedule `bin/check_standby` weekly.
 
 ## Decisions needed (mine, if you don't overrule)
 
