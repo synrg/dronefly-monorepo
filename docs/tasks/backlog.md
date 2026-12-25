@@ -107,6 +107,18 @@ instance the same treatment.
 **Then.** Cite the alert from `intents.toml` pre-flight step 2 instead of leaving the
 tester to grep by hand.
 
+### Merge SeedWasp onto Dronefly
+
+**Recorded 2026-12-25. Deferred until well after 0.7.** Not opposed, but a precondition
+is unmet: SeedWasp is an unverified bot, and only Dronefly has been through Discord's
+privileged-intents approval. Moving SeedWasp's 54 servers (about 5,500 members, as reported
+by the operator) onto Dronefly would need Dronefly to be verified for the combined size,
+and the operator to move the servers. Until then SeedWasp keeps running the same cogs as
+Dronefly from the same repos, and is in scope for the 0.7 cutover like Dronefly is.
+
+Its old stated purpose, "test instance for the Red 3.5 / discord.py 2.0 migration", is
+history: it has end users now.
+
 ### Help and user documentation: standards, and how much is "just enough"
 
 **Recorded 2026-12-24. Deferred, low priority - a direction, not a plan.** Nothing here is

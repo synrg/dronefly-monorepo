@@ -19,6 +19,22 @@ without reinstalling.
 Goal: **as few third-party cog dependencies as possible**, so that "Dronefly on
 Red" has a small, known surface and the eventual move to Bombus/d.py is simpler.
 
+## Scope: which bots, and how much effort
+
+(Reach figures are the operator's, reported 2026-12-25; re-ask before quoting them.)
+
+| bot | reach | place in this plan |
+|---|---|---|
+| Dronefly | 71 servers, 8,355 members; the only bot through privileged-intents approval | the focus: every third-party cog it loads is in scope |
+| SeedWasp | 54 servers, 5,481 members | in scope, same cogs as Dronefly; merging it onto Dronefly is deferred until well after 0.7 and needs a verified bot first |
+| Dumbo | 7 servers, 4,524 members | **best effort only** for 0.7. A possible home for tasks moved off Dronefly/SeedWasp later, but moving one there is real work on a bot with real users, not a free option |
+| Polistes | 7 servers, 5,679 members | same: best effort only for 0.7 |
+| Apis, CuckooBee | the developer, plus the occasional demo to Red cog developers | test beds, not deployments to preserve; their config is years of accumulated cruft |
+
+Cogs that exist only on Dumbo or Polistes (aiart, converters, defender, lockdown, ...) are
+**not** part of the shedding plan. They are checked for fork compatibility (`check_cogs`
+imports them all) because breakage there reaches thousands of people, but not redesigned.
+
 ## Decision tree (apply in this order)
 
 For each loaded third-party cog:
@@ -26,7 +42,8 @@ For each loaded third-party cog:
 1. **Can we simply stop using it** - nobody uses it, or it is broken? → drop.
 2. **Can it live on a different instance?** (e.g. Dumbo, the general-purpose bot).
    Very few Dronefly/SeedWasp servers need it → sunset it with an announcement and
-   a discontinuation date.
+   a discontinuation date. Dumbo and Polistes only get best-effort work for 0.7, so this
+   branch is for after the release unless the move is trivial.
 3. **Can a core Red cog replace it?** (e.g. the modlog bolt-ons we barely watch on
    Dronefly-enabled bots) → swap to core, then drop the third-party one.
 4. **Can we inline it into Dronefly**, or ship our own d.py/Red-compatible cog we
@@ -133,13 +150,14 @@ acting on:
   `welcome`, `rss`, `rssnotifier`, `say` and `timezone`, which neither dev instance has.
   It is an import check only, at production's own commits, and says nothing about
   behaviour: those five still need the manual `cogs.toml` run before a cutover.
-- **The Downloader lib is stale but inert.** CuckooBee's lib holds `discord.py 2.2.3`,
-  `aiohttp 3.8-3.9`, `numpy 1.24`, ... next to what Red runs. Red appends that folder to
-  `sys.path` after its own packages, so Red's copies win. A first draft of the checker put
-  the folder *first* and every cog failed with `cannot import name 'AppCommandContext'`,
-  which is exactly what would happen if anything ever reorders `sys.path`. `[p]cog
-  reinstallreqs` rebuilds the folder; do it once the fork is deployed, and note the folder
-  is cleared by Red whenever the Python minor version changes.
+- **The Downloader lib is stale but inert.** Every instance's lib holds old copies
+  (CuckooBee's has `discord.py 2.2.3`, `aiohttp 3.8-3.9`, `numpy 1.24`, ...) next to what
+  Red runs; on the dev instances that is cruft from years of development, not a design. Red
+  appends that folder to `sys.path` after its own packages, so Red's copies win. A first
+  draft of the checker put the folder *first* and every cog failed with `cannot import name
+  'AppCommandContext'`, which is exactly what would happen if anything ever reorders
+  `sys.path`. `[p]cog reinstallreqs` rebuilds the folder; do it once the fork is deployed,
+  and note Red clears the folder whenever the Python minor version changes.
 - **The docs describe a different `embedutils`.** The README and participants guide say
   `,embed global list` / `,embed show` (Phen's cog); the installed cog is AAA3A's, where
   it is `,embed list True` / `,embed post True <name>`. Either the docs or the cog needs
@@ -152,13 +170,16 @@ acting on:
   `embedutils`/`calculator`/`dictionary`/`seen` from AAA3A-cogs, `slowmode` is gone, and
   Dumbo and Polistes load cogs the README did not list at all.
 - **The instances disagree with each other.** Trusty-cogs is at `6a74d625` on Dronefly,
-  `d4b5b231` on SeedWasp, Dumbo and Polistes and `596f3c9c` on Apis and CuckooBee (where
-  `retrigger` alone is still `3fcb26a2`), so a pass on one instance does not cover
-  another's `retrigger`/`serverstats`. The dev instances were updated on 2026-12-25, after
-  the first results above were taken; those were run on the older commits.
-  Nothing is pinned in Downloader on any instance, so `[p]cog update` moves them all.
-- **Installed is not loaded.** `say` on SeedWasp, `wdict` on Dumbo and four cogs on
-  CuckooBee are installed but switched off; `check_cogs` now says so.
+  `d4b5b231` on SeedWasp, Dumbo and Polistes, so a pass on one does not cover another's
+  `retrigger`/`serverstats`. Nothing is pinned in Downloader on any instance, so
+  `[p]cog update` moves them all. The dev instances were updated on 2026-12-25, after the
+  first results above were taken; those were run on their older commits. The dev instances
+  are the developer's own and were just updated, so their commits are not a reference for
+  anything: **Dronefly's are the ones that matter.**
+- **Installed is not loaded.** `say` on SeedWasp and `wdict` on Dumbo are installed but
+  switched off, as are four cogs on CuckooBee; `check_cogs` now says so. On CuckooBee that,
+  and its records for repos no longer configured (`Trusty-cogs-dpy2`, `fluffycogs-dpy2`,
+  `Quaggagriff`), is leftover cruft, not configuration to preserve or test.
 
 ## Early next steps (when unparked)
 
@@ -166,8 +187,10 @@ acting on:
    deciding - "nobody uses it" should be data, not vibes.
 2. ~~Write the compatibility matrix above by loading each cog on the fork locally~~
    Automated half done for all seven instances (above). Still to do: run `cogs.toml` on
-   Apis and CuckooBee, install `welcome`, `rss`, `rssnotifier`, `say` and `timezone` on
-   CuckooBee so the manual run can cover them, and record each failure's disposition.
+   Apis, install `welcome`, `rss`, `rssnotifier`, `say` and `timezone` there (or on
+   CuckooBee) at Dronefly's commits so the manual run can cover them, and record each
+   failure's disposition. Dronefly and SeedWasp's cogs come first; Dumbo's and Polistes'
+   are best effort.
 3. Announce the rss/rssnotifier sunset before moving them, then move.
 4. Stand up the ebird retirement instance and migrate that server (see above), then
    drop `fifo` from the main bots.

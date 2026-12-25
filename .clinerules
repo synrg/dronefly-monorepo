@@ -1,11 +1,30 @@
 # Dronefly workspace rules
 
 ## Project status: pre-production, one developer
-- **The project has no feature-complete release and no users of its own.** Dronefly and
-  SeedWasp are called "production" throughout these docs because they are the bots the
-  community uses, and that word means *the bots people talk to*, not *a stable release*.
-  Nothing here is promised to anyone yet, which is why breaking Downloader installs, rebasing
-  the Red fork with a forced push, or reshaping the schema are all acceptable.
+- **"No users" means two different things. Keep them apart.**
+  - *The repos have no users beyond the developer.* There is no feature-complete release, no
+    support requests, and virtually no issues filed by anyone but the developer and
+    dependabot (none by others recently). Nothing in the code is promised to anyone yet,
+    which is why breaking Downloader installs, rebasing the Red fork with a forced push, or
+    reshaping the schema are all acceptable.
+  - *The bots have many end users.* "Production" in these docs means the bots people talk
+    to, **not** a stable release. Reach, as reported by the operator on 2026-12-25 (not
+    verifiable from here, so re-ask before quoting it): **Dronefly** 71 servers / 8,355
+    members, the only bot through Discord's privileged-intents approval; **SeedWasp** 54 /
+    5,481; **Polistes** 7 / 5,679; **Dumbo** 7 / 4,524. A change that breaks one of them
+    breaks it for thousands of people, whatever the repos' own status.
+- **Scope by bot.** Dronefly and SeedWasp are the focus of 0.7. Polistes and Dumbo matter
+  to the iNaturalist Discord community and a few small satellite servers, but only
+  *best-effort* work on their configuration is in scope for 0.7; their interest is as
+  places to move tasks off Dronefly/SeedWasp later. CuckooBee and Apis are the developer's
+  personal dev instances with almost no use by anyone else (CuckooBee is occasionally shown
+  to the Red and Red-cog-developer communities). Odd entries in their Downloader config
+  (idle cogs, repos no longer configured) are accumulated cruft from years of development,
+  not deliberate configuration: do not treat them as design, and do not build tests on them.
+  CuckooBee was the only dev instance for most of its life; Apis came later and was probably
+  copied from it.
+- **SeedWasp is not a test instance any more.** Merging it onto Dronefly is not opposed, but
+  it is deferred until well after 0.7 and needs a verified bot first (see `backlog.md`).
 - **One developer, so no PR ceremony.** Do not propose pull requests or review branches as a
   safeguard, and do not hold work back waiting for one. `dronefly-bots` has no feature
   branch, so commit and push straight to its `main`. The siblings (`dronefly`, `-core`,
@@ -18,9 +37,11 @@
   on a personal account marks it as less ready than the components. Its `main` is not
   advanced casually (see `docs/tasks/cutover-0.7.md`); work happens on
   `feature/core-writable-workspace`.
-- **Still take care with live data.** "No users" does not make a host's instance data
-  disposable: back up before touching the real bots (`bin/backup_redbot`), and keep
-  destructive history rewrites to our own forks, with a lease pinned to the old SHA.
+- **Take care with live data and live bots.** The repos having no users does not make a
+  host's instance data disposable, and the bots do have users: back up before touching the
+  real bots (`bin/backup_redbot`), prove a release on Apis/CuckooBee with the checklists
+  first, and keep destructive history rewrites to our own forks, with a lease pinned to the
+  old SHA.
 - **This changes when the project nears a release**: then reintroduce review, set
   `auto_allow = false` in `deps-allowlist.toml`, and move the monorepo's material under
   the project. Update this section in the same change.
