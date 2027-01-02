@@ -812,7 +812,8 @@ standby `taxa.db` sha256 equal to the primary's, each `taxa-<Instance>.db` copy 
 its host's master). **Corrected the same day:** the standby needs the per-instance
 `taxa-<Instance>.db` copies too, not just `taxa.db` - `inatcog` opens an instance's own
 copy when one exists and reloads it on an mtime change, so a stale copy wins over a fresh
-master. `bin/refresh_taxa_db_copies` refreshes them (freshness-checked, byte-identical,
+master. `bin/refresh_taxa_db_copies` refreshes them (content-checked - size then sha256,
+not mtime, since a mirrored master keeps the primary's older mtime - byte-identical and
 atomic) as `ExecStartPost=` of `dronefly-miner.service` on the primary - the crontab
 wrapper the timer replaced had been the only thing doing that - and from
 `bin/push_taxa_db` on the standby, which passes the primary's copy names (`--copies`) so
