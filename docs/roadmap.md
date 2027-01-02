@@ -199,6 +199,15 @@ against the host's before any download and exits non-zero naming the missing fea
 the remedy (`polars[rtcompat]`, or build on another host). `POLARS_SKIP_CPU_CHECK` still
 bypasses it.
 
+**Status (2027-01-02, after that failure):** the standby's rebuild is not a tidy-up any
+more - the build cannot run on `atutuwej` at all. **Built:** the miner's CPU pre-flight
+(`dronefly-miner` `a54b59d`, `tests/cpu_test.py`); `bin/push_taxa_db` and
+`taxa-push.{service,timer}` plus the `jobs` changes in `bin/check_standby` (`dronefly-bots`,
+`tests/test_standby_sync.py`); the docs (`hosts.md`, `failover.toml`, the bots README).
+**Still the operator's step:** install `taxa-push.{service,timer}` on the primary, disable
+and remove `dronefly-miner.{service,timer}` on the standby and delete its ~30 GB archive
+cache, then run `bin/push_taxa_db` once and confirm every `jobs` check passes.
+
 **Parked until after the 0.7.1 release** (revisit then, one at a time):
 `docs/dev-tooling.md` (prek, then coverage with goals, then ruff/nox/dotenv evaluated
 one at a time), `docs/ebirdcog-split.md` (move `ebirdcog` to its own repo so `dronefly`
