@@ -197,7 +197,9 @@ miner detects the unsupported platform itself and fails early: `dronefly-miner b
 (through `load_fts_data()`) checks the installed Polars runtime's required CPU features
 against the host's before any download and exits non-zero naming the missing features and
 the remedy (`polars[rtcompat]`, or build on another host). `POLARS_SKIP_CPU_CHECK` still
-bypasses it.
+bypasses it. The check probes in a child interpreter: on `atutuwej`, importing the Polars
+runtime is itself enough to die with SIGILL, so the first version (which imported Polars
+in-process) failed with status 132 and no message.
 
 **Status (2027-01-02, after that failure):** the standby's rebuild is not a tidy-up any
 more - the build cannot run on `atutuwej` at all. **Built:** the miner's CPU pre-flight
