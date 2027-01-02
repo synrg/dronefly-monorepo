@@ -228,6 +228,25 @@ the master byte-for-byte (a sqlite-backup snapshot could not hash the same as th
 the audit compares), and the copy refresh compares content, not mtime (a mirrored master
 keeps the primary's older mtime).
 
+**Candidate `0.7.2.dev1` (recorded 2027-01-02): the CLI user commands and the
+command/display refactor.** Since the `0.7.1.dev1` publish, the 2027-01-02 work landed
+in `dronefly-core`, `dronefly-cli`, `dronefly-discord` and `dronefly` (commit list in
+`docs/display-actions.md`): the CLI's `user add/remove/list/set` on the SQLite
+workspace, `CommandResult` and ctx-scoped user services, the `*Formatter` → `*Display`
+rename, `CLICommands` moved from core into `dronefly-cli`, the source paging API
+(`page(n)`/`page_count()`), and the Red-free parser errors that fixed `dronefly --help`.
+Part of that is a breaking library API change (the rename, the moved class, the service
+and source signatures), so by the versioning rule - a series' base is bumped MINOR while
+pre-1.0 for breaking changes - it belongs in a new base, **`0.7.2.dev1`**, rather than
+another `devN` of the 0.7.1 line. `0.7.1.dev2` keeps its recorded scope (scheduled host
+jobs and their alarms; no API change). Neither is bumped or published yet: the
+2027-01-02 work waits on the operator's review and the checklists in
+`docs/display-actions.md` first. Publishing `0.7.2.dev1` follows *The publish pass* with
+the 0.7.2 base: bump every component's version, every exact pin, `inatcog/info.json` and
+`BASE_DEPS` (`dronefly/scripts/update_dev_deps.py`), then `uv lock` in each member and the
+root, and `uv lock --check` everywhere. The showcase install (`pip install dronefly-cli`)
+stays on `0.7.1.dev1` until then.
+
 **Parked until after the 0.7.1 release** (revisit then, one at a time):
 `docs/dev-tooling.md` (prek, then coverage with goals, then ruff/nox/dotenv evaluated
 one at a time), `docs/ebirdcog-split.md` (move `ebirdcog` to its own repo so `dronefly`

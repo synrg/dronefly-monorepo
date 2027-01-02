@@ -7,6 +7,18 @@ removed them) is the record.
 
 ## Parked
 
+### Command/display refactor: the rest of the Source / Display / Menu work (paused for review)
+
+**Recorded 2027-01-02.** `docs/display-actions.md` is the plan: what landed since
+`v0.7.1.dev1` (CLI `user` commands, `CommandResult`, `*Formatter` → `*Display`,
+`CLICommands` moved to `dronefly-cli`, source paging API) and what is left (break the
+Display ↔ Source cycle, get embed rendering out of the sources, view state on the
+display with opaque handles, displays' actions and menus as bindings). It also lists
+the review and checklist steps for what is landed and the versioning recommendation
+(a new `0.7.2.dev1` base for the breaking parts; `0.7.1.dev2` keeps its ops scope).
+Paused mid-flight so the operator can review and walk the checklists before the
+risky half continues.
+
 ### Restore `inatcog`'s Red Downloader install (planned for Red 3.6)
 
 **Recorded 2026-12-27.** The README/INSTALL now say the cog cannot be installed with
