@@ -815,9 +815,15 @@ copy when one exists and reloads it on an mtime change, so a stale copy wins ove
 master. `bin/refresh_taxa_db_copies` refreshes them (freshness-checked, byte-identical,
 atomic) as `ExecStartPost=` of `dronefly-miner.service` on the primary - the crontab
 wrapper the timer replaced had been the only thing doing that - and from
-`bin/push_taxa_db` on the standby. **Open:** the operator's host steps - install the push
-units and the updated miner unit, refresh the primary's copies once, disable and remove
-the standby's miner timer, delete its archive cache, first push.
+`bin/push_taxa_db` on the standby, which passes the primary's copy names (`--copies`) so
+a missing copy is created and an extra one fails the push. Only `inatcog` instances have
+a copy (Dronefly and SeedWasp; Dumbo and Polistes never read `taxa.db`), and
+`check_standby` fails when the primary lacks one or the two hosts' copy names differ;
+that instance list is hardcoded fleet knowledge for now - `docs/ops-inventory.md` is the
+parked plan to make it configuration and report WARN/INFO where the miner is not
+required. **Open:** the operator's host steps - install the push units and the updated
+miner unit, refresh the primary's copies once, disable and remove the standby's miner
+timer, delete its archive cache, first push.
 
 **Fail early when the CPU cannot run Polars (2027-01-02):** the standby's one build attempt
 downloaded the ~31 GB and then died with SIGILL (exit 132) - its CPU lacks the AVX/AVX2

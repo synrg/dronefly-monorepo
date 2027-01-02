@@ -209,8 +209,14 @@ reads is its own `taxa-<Instance>.db` copy when one exists (`inatcog/inatcog.py`
 `taxa.db`, so the standby needs those copies as well as the master, and the crontab
 wrapper the miner timer replaced had been the only thing refreshing them on the primary -
 `bin/refresh_taxa_db_copies` now does it there (`ExecStartPost=` on
-`dronefly-miner.service`) and from `bin/push_taxa_db` on the standby. **Still the
-operator's step:** install `taxa-push.{service,timer}` and the updated
+`dronefly-miner.service`) and from `bin/push_taxa_db` on the standby. **Readiness is the
+copy set too:** only `inatcog` instances have a copy (Dronefly and SeedWasp; Dumbo and
+Polistes never read `taxa.db`), the push mirrors the primary's copy names onto the standby
+(`--copies`: create missing, refresh stale, fail on extras) and `check_standby` fails when
+the primary lacks a copy for an `inatcog` instance or the two hosts' copy names differ.
+The instance list is hardcoded fleet knowledge; `docs/ops-inventory.md` is the parked plan
+to make it configuration (and to report WARN/INFO where the miner is not required).
+**Still the operator's step:** install `taxa-push.{service,timer}` and the updated
 `dronefly-miner.service` on the primary and refresh its copies once, disable and remove
 `dronefly-miner.{service,timer}` on the standby and delete its ~30 GB archive cache, then
 run `bin/push_taxa_db` once and confirm every `jobs` check passes.
@@ -218,8 +224,12 @@ run `bin/push_taxa_db` once and confirm every `jobs` check passes.
 **Parked until after the 0.7.1 release** (revisit then, one at a time):
 `docs/dev-tooling.md` (prek, then coverage with goals, then ruff/nox/dotenv evaluated
 one at a time), `docs/ebirdcog-split.md` (move `ebirdcog` to its own repo so `dronefly`
-is `inatcog`-only), and `dronefly-bots/docs/live-harness.md` (a bot-token driver harness
-for the live gateway checklist steps). Recorded 2026-12-30; no code changes yet.
+is `inatcog`-only), `docs/ops-inventory.md` (recorded 2027-01-02: hosts/instances/roles
+as configuration - production vs development instances, primary vs standby hosts -
+moving host-level ops config to `/etc/dronefly`, with secrets out of it and a WARN/INFO
+severity for what the fleet does not require, such as the miner), and
+`dronefly-bots/docs/live-harness.md` (a bot-token driver harness for the live gateway
+checklist steps). Recorded 2026-12-30; no code changes yet.
 
 **Status (2027-01-02):** `0.7.1.dev1` is published (2027-01-01, tags `v0.7.1.dev1`)
 **and promoted**: production and the standby run it since 2027-01-02
