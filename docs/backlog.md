@@ -822,9 +822,10 @@ a copy (Dronefly and SeedWasp; Dumbo and Polistes never read `taxa.db`), and
 `check_standby` fails when the primary lacks one or the two hosts' copy names differ;
 that instance list is hardcoded fleet knowledge for now - `docs/ops-inventory.md` is the
 parked plan to make it configuration and report WARN/INFO where the miner is not
-required. **Open:** the operator's host steps - install the push units and the updated
-miner unit, refresh the primary's copies once, disable and remove the standby's miner
-timer, delete its archive cache, first push.
+required. **Done 2027-01-02:** the units are installed, the standby's miner timer and
+archive cache are gone, the first push mirrored the master and refreshed the copies, and
+`check_standby` (as `redbot`) passes 65 checks, 0 failed (`dronefly-bots/docs/hosts.md`,
+*Scheduled host jobs*).
 
 **Fail early when the CPU cannot run Polars (2027-01-02):** the standby's one build attempt
 downloaded the ~31 GB and then died with SIGILL (exit 132) - its CPU lacks the AVX/AVX2

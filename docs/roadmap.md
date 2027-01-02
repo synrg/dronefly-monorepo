@@ -218,10 +218,15 @@ Polistes never read `taxa.db`), the push mirrors the primary's copy names onto t
 the primary lacks a copy for an `inatcog` instance or the two hosts' copy names differ.
 The instance list is hardcoded fleet knowledge; `docs/ops-inventory.md` is the parked plan
 to make it configuration (and to report WARN/INFO where the miner is not required).
-**Still the operator's step:** install `taxa-push.{service,timer}` and the updated
-`dronefly-miner.service` on the primary and refresh its copies once, disable and remove
-`dronefly-miner.{service,timer}` on the standby and delete its ~30 GB archive cache, then
-run `bin/push_taxa_db` once and confirm every `jobs` check passes.
+**Done 2027-01-02:** on the primary, `taxa-push.{service,timer}` and the updated
+`dronefly-miner.service` are installed and its copies refreshed; on the standby,
+`dronefly-miner.{service,timer}` and the ~30 GB archive cache are gone (leaving `taxa.db`
+and the two `taxa-<Instance>.db` copies); the first `bin/push_taxa_db` mirrored the master
+and refreshed the standby's copies, and `bin/check_standby` (run as `redbot`) passes
+**65 checks, 0 failed**. Two follow-up fixes came out of the first runs: the push mirrors
+the master byte-for-byte (a sqlite-backup snapshot could not hash the same as the master
+the audit compares), and the copy refresh compares content, not mtime (a mirrored master
+keeps the primary's older mtime).
 
 **Parked until after the 0.7.1 release** (revisit then, one at a time):
 `docs/dev-tooling.md` (prek, then coverage with goals, then ruff/nox/dotenv evaluated
@@ -412,3 +417,12 @@ What the first pass (2026-12-28) had to fix, kept as a checklist:
   over FTH faster than the standby could build it; the standby's ~29 GB observation
   archive cache goes away. Units and `check_standby` checks change in the `dev2` pass
   above.
+- **2027-01-02 - the standby's rebuild cannot run there, and `dronefly-miner` now says
+  so.** `atutuwej`'s CPU lacks the AVX/AVX2 features `polars-runtime-32` needs; the build
+  downloaded ~31 GB and died with SIGILL, and importing Polars is itself enough to die
+  (so the pre-flight probes in a child process). The standby now stores `taxa.db` and the
+  `inatcog` instances' copies, pushed byte-for-byte from the primary (`taxa-push.timer`,
+  `bin/push_taxa_db`), with `bin/refresh_taxa_db_copies` refreshing the copies on both
+  hosts by content (size, then sha256 - not mtime). Audit as `redbot` on the primary:
+  65 checks, 0 failed. Instance roles and hosts become configuration in
+  `docs/ops-inventory.md` (parked).
