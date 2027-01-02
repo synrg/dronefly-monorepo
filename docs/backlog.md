@@ -807,6 +807,13 @@ standby's `dronefly-miner.timer` comes out, the archives are deleted there, and 
 checks change with it - see `docs/roadmap.md`, the `0.7.1.dev2` scope. The open standby
 rebuild in step 2 is superseded by the first push.
 
+**Fail early when the CPU cannot run Polars (2027-01-02):** the standby's one build attempt
+downloaded the ~31 GB and then died with SIGILL (exit 132) - its CPU lacks the AVX/AVX2
+features the installed `polars-runtime-32` needs, and Polars only warns at import, after
+the download. `dronefly-miner build` now checks the runtime's required CPU features before
+downloading and exits non-zero with the missing features and the remedy
+(`polars[rtcompat]`). Done in `dronefly-miner`; see `docs/roadmap.md`, `0.7.1.dev2`.
+
 Note the build is safe to schedule while the bot serves reads: `load_fts_data()` builds
 `taxa.db.building` and `replace()`s `taxa.db` atomically; keep that invariant if the build code
 is touched. Downloads only happen when the upstream DWC-A archives are newer (7-day

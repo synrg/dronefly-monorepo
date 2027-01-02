@@ -188,6 +188,17 @@ would take to rebuild it directly. So back out the standby side of the miner tim
   primary (as it already does for `backup-redbot.timer`); the ex-standby then builds its
   own DB and becomes the pusher.
 
+**Also `dev2`, from that same failed rebuild (2027-01-02): `dronefly-miner` checks the CPU
+before it downloads anything.** The standby's run pulled the ~31 GB of archives and then
+died with SIGILL (status 132) inside Polars: `atutuwej`'s CPU lacks the AVX/AVX2 features
+the installed `polars-runtime-32` requires, and Polars only *warns* about that when it is
+imported - which the miner does not do until after the download, and then crashes. So the
+miner detects the unsupported platform itself and fails early: `dronefly-miner build`
+(through `load_fts_data()`) checks the installed Polars runtime's required CPU features
+against the host's before any download and exits non-zero naming the missing features and
+the remedy (`polars[rtcompat]`, or build on another host). `POLARS_SKIP_CPU_CHECK` still
+bypasses it.
+
 **Parked until after the 0.7.1 release** (revisit then, one at a time):
 `docs/dev-tooling.md` (prek, then coverage with goals, then ruff/nox/dotenv evaluated
 one at a time), `docs/ebirdcog-split.md` (move `ebirdcog` to its own repo so `dronefly`
