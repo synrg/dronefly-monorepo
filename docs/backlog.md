@@ -806,10 +806,18 @@ instead (it already builds it; over FTH the upload beats a standby rebuild). So 
 standby's `dronefly-miner.timer` comes out, the archives are deleted there, and the `jobs`
 checks change with it - see `docs/roadmap.md`, the `0.7.1.dev2` scope. The open standby
 rebuild in step 2 is superseded by the first push. **Scripts done 2027-01-02:**
-`bin/push_taxa_db`, `taxa-push.{service,timer}`, and the `jobs` checks (miner and push
-timers on the primary, no miner timer on the standby, standby `taxa.db` sha256 equal to
-the primary's). **Open:** the operator's host steps - install the push units, disable and
-remove the standby's miner timer, delete its archive cache, first push.
+`bin/push_taxa_db`, `bin/refresh_taxa_db_copies`, `taxa-push.{service,timer}`, and the
+`jobs` checks (miner and push timers on the primary, no miner timer on the standby,
+standby `taxa.db` sha256 equal to the primary's, each `taxa-<Instance>.db` copy equal to
+its host's master). **Corrected the same day:** the standby needs the per-instance
+`taxa-<Instance>.db` copies too, not just `taxa.db` - `inatcog` opens an instance's own
+copy when one exists and reloads it on an mtime change, so a stale copy wins over a fresh
+master. `bin/refresh_taxa_db_copies` refreshes them (freshness-checked, byte-identical,
+atomic) as `ExecStartPost=` of `dronefly-miner.service` on the primary - the crontab
+wrapper the timer replaced had been the only thing doing that - and from
+`bin/push_taxa_db` on the standby. **Open:** the operator's host steps - install the push
+units and the updated miner unit, refresh the primary's copies once, disable and remove
+the standby's miner timer, delete its archive cache, first push.
 
 **Fail early when the CPU cannot run Polars (2027-01-02):** the standby's one build attempt
 downloaded the ~31 GB and then died with SIGILL (exit 132) - its CPU lacks the AVX/AVX2

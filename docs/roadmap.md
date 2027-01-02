@@ -201,12 +201,19 @@ bypasses it.
 
 **Status (2027-01-02, after that failure):** the standby's rebuild is not a tidy-up any
 more - the build cannot run on `atutuwej` at all. **Built:** the miner's CPU pre-flight
-(`dronefly-miner` `a54b59d`, `tests/cpu_test.py`); `bin/push_taxa_db` and
-`taxa-push.{service,timer}` plus the `jobs` changes in `bin/check_standby` (`dronefly-bots`,
-`tests/test_standby_sync.py`); the docs (`hosts.md`, `failover.toml`, the bots README).
-**Still the operator's step:** install `taxa-push.{service,timer}` on the primary, disable
-and remove `dronefly-miner.{service,timer}` on the standby and delete its ~30 GB archive
-cache, then run `bin/push_taxa_db` once and confirm every `jobs` check passes.
+(`dronefly-miner` `a54b59d`, `tests/cpu_test.py`); `bin/push_taxa_db`,
+`bin/refresh_taxa_db_copies` and `taxa-push.{service,timer}` plus the `jobs` changes in
+`bin/check_standby` (`dronefly-bots`, `tests/test_standby_sync.py`); the docs
+(`hosts.md`, `failover.toml`, the bots README). **Corrected the same day:** the DB a bot
+reads is its own `taxa-<Instance>.db` copy when one exists (`inatcog/inatcog.py`), not
+`taxa.db`, so the standby needs those copies as well as the master, and the crontab
+wrapper the miner timer replaced had been the only thing refreshing them on the primary -
+`bin/refresh_taxa_db_copies` now does it there (`ExecStartPost=` on
+`dronefly-miner.service`) and from `bin/push_taxa_db` on the standby. **Still the
+operator's step:** install `taxa-push.{service,timer}` and the updated
+`dronefly-miner.service` on the primary and refresh its copies once, disable and remove
+`dronefly-miner.{service,timer}` on the standby and delete its ~30 GB archive cache, then
+run `bin/push_taxa_db` once and confirm every `jobs` check passes.
 
 **Parked until after the 0.7.1 release** (revisit then, one at a time):
 `docs/dev-tooling.md` (prek, then coverage with goals, then ruff/nox/dotenv evaluated
