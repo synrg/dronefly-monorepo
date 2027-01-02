@@ -848,8 +848,14 @@ Dronefly is useful all on its own, apart from running a Discord bot - which very
 will want to do today. Nothing here is scheduled.
 
 **What exists.** `dronefly-cli` is an interactive TUI built on `dronefly-core` alone
-(`taxon`, `user`, `init`/`import`/`export`, no config storage - `INAT_PLACE_ID`/`INAT_USER_ID`
-env vars, standalone DB at `~/.local/share/dronefly-core/workspace.db`). `dronefly-miner` has
+(`taxon`, `user`, `init`/`import`/`export`). Since 2027-01-02 it opens the standalone
+workspace (`~/.local/share/dronefly-core/workspace.db` with `workspace.toml` as the
+read-only overlay, when `init --with-db` has created one), which gives it `user add`,
+`user remove`, `user list` and `user set` (`home` place, `lang`); Discord-only user
+settings (`known`, `server`) are deliberately left out - editing those, or a live bot's
+`workspace.db`, stays a manual `sqlite3` job. Without that DB it falls back to the
+legacy TOML model and `INAT_PLACE_ID`/`INAT_USER_ID` env vars. Aliases and
+permission-gated writes are not there yet. `dronefly-miner` has
 one command, `build` (no `status`/`verify`; the up-to-date check is inside `build`). `setup.sh`
 is a workspace tool that assumes a monorepo and its sibling checkouts. Scheduled refresh,
 data-freshness checks and configuration all live outside these, in shell recipes and crontabs
