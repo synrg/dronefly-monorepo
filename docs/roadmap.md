@@ -175,9 +175,9 @@ would take to rebuild it directly. So back out the standby side of the miner tim
 - push `~/.local/share/dronefly-miner/taxa.db` from the primary after its nightly build,
   over the one working network direction (primary -> standby, like `bin/publish_standby`
   and `backup_redbot`), replacing the standby's file atomically on arrival (rsync's
-  default temp-file-and-rename, or a `.building` + `replace()` step) so a running bot's
-  autocompleter never reads a half-written DB - and copy a consistent snapshot
-  (checkpoint first, or sqlite's backup API): the built DB is WAL-mode;
+  default temp-file-and-rename) so a running bot's autocompleter never reads a
+  half-written DB - mirroring the master byte-for-byte (folding any WAL into it first) so
+  the two hosts' sha256 match, which the audit checks;
 - disable `dronefly-miner.timer` on the standby and delete its archives,
   `inaturalist-taxonomy.dwca/` and `taxon_aggregates.parquet` (~30 GB freed), keeping only
   `taxa.db`;
